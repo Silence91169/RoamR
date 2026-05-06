@@ -1,0 +1,11 @@
+<svg width="590" height="70" viewBox="0 0 590 70" xmlns="http://www.w3.org/2000/svg">
+  
+  
+  <rect x="0" y="0" width="600" height="70" rx="12" fill="#0A1520"/>
+  <rect x="10" y="10" width="176" height="48" rx="8" fill="#0F1923"/>
+  <text x="98" y="40" font-family="system-ui,sans-serif" font-size="13" fill="#1DBEFC" text-anchor="middle" letter-spacing="2">TRAVEL TOGETHER.</text>
+  <rect x="210" y="10" width="148" height="48" rx="8" fill="#0F1923"/>
+  <text x="284" y="40" font-family="system-ui,sans-serif" font-size="13" fill="#1DBEFC" text-anchor="middle" letter-spacing="2">MOVE AS ONE.</text>
+  <rect x="390" y="10" width="180" height="48" rx="8" fill="#0F1923"/>
+  <text x="480" y="40" font-family="system-ui,sans-serif" font-size="13" fill="#1DBEFC" text-anchor="middle" letter-spacing="2">YOUR CREW. YOUR ROUTE.</text>
+</svg>
