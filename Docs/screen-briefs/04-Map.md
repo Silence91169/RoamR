@@ -23,8 +23,19 @@ User sees themselves, nearby travelers, and group members as live dots.
 - Tapping a nearby user dot shows a popup card:
   Name · "2.4 km away" · route tag · "Connect" button (Roamr Blue outline)
 
-## Always dark mode
-- Map screen is always dark — no light mode variant
+## MVP map style
+- MapTiler dark style (always dark for MVP)
+- Style URL: https://api.maptiler.com/maps/dataviz-dark/style.json
+
+## Phase 2 — map style switcher (future)
+Add a map style toggle button (top right of map controls):
+- Dark (default) → MapTiler dataviz-dark
+- Light → MapTiler streets
+- Satellite → MapTiler satellite
+Implementation: single styleUrl state variable, swap on toggle. 3 lines of code.
+
+## Always dark mode for MVP
+- Map screen is always dark — no light mode variant in Phase 1
 - UI overlays use Deep Night (#0F1923) at 0.85 opacity
 
 ## Do not include
