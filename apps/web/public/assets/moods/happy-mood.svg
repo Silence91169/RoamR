@@ -1,0 +1,17 @@
+<svg width="100" height="120" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+
+  <ellipse cx="50" cy="48" rx="40" ry="40" fill="#1DBEFC"/>
+  <polygon points="50,100 35,72 65,72" fill="#1DBEFC"/>
+  <ellipse cx="50" cy="44" rx="27" ry="27" fill="#0F1923"/>
+  <!-- Closed happy eyes - arcs -->
+  <path d="M37 39 Q41 34 45 39" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M55 39 Q59 34 63 39" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Big smile -->
+  <path d="M38 52 Q50 65 62 52" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="33" cy="53" rx="7" ry="4" fill="#FF6B35" opacity="0.45"/>
+  <ellipse cx="67" cy="53" rx="7" ry="4" fill="#FF6B35" opacity="0.45"/>
+  <!-- Tongue -->
+  <rect x="43" y="55" width="14" height="7" rx="4" fill="#FF6B35" opacity="0.7"/>
+
+</svg>
