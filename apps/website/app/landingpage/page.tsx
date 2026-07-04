@@ -1,6 +1,7 @@
 import Hero from "./Hero";
 import ModesSection from "./ModesSection";
 import OfflineSection from "./OfflineSection";
+import ProblemSection from "./ProblemSection";
 import SafetySection from "./SafetySection";
 import ItinerarySection from "./ItinerarySection";
 import MemorySection from "./MemorySection";
@@ -19,6 +20,7 @@ export default function LandingPage() {
       <Hero />
       <ModesSection />
       <OfflineSection />
+      <ProblemSection />
       <SafetySection />
       <ItinerarySection />
       <MemorySection />
