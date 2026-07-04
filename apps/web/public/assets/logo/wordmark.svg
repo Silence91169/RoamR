@@ -1,8 +1,0 @@
-<svg width="400" height="120" viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg">
-  
-  
-  <rect x="0" y="0" width="400" height="120" rx="12" fill="#0F1923"/>
-  <text x="30" y="70" font-family="system-ui,sans-serif" font-size="54" font-weight="700" fill="#ffffff" letter-spacing="-1">ROAMR</text>
-  <text x="32" y="98" font-family="system-ui,sans-serif" font-size="15" font-weight="400" fill="#1DBEFC" letter-spacing="4">TRAVEL TOGETHER.</text>
-  <circle cx="22" cy="90" r="3" fill="#FF6B35"/>
-</svg>
