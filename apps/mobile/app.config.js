@@ -4,6 +4,8 @@
 // Each build contains only its own routes, so demo data is not in the real app's bundle and
 // the demo has no backend address. Without APP_MODE you get the real app.
 const demo = process.env.APP_MODE === 'demo';
+// The photo picker gets this too: given `false`, it removes the microphone permission calls need on Android.
+const MIC = 'RoamR uses the microphone for calls you start or join.';
 
 module.exports = {
   expo: {
@@ -41,11 +43,11 @@ module.exports = {
       ['expo-router', { root: demo ? 'src/demo/app' : 'src/app' }],
       'expo-font',
       ...(demo ? [] : [
-        ['expo-location', { locationWhenInUsePermission: 'RoamR shows your place on the trip map, and shares it only after you choose to.' }],
-        ['expo-image-picker', { photosPermission: 'RoamR adds the photo you pick to your trip.', cameraPermission: false, microphonePermission: false }],
+        ['expo-location', { locationAlwaysAndWhenInUsePermission: false, locationAlwaysPermission: false, locationWhenInUsePermission: 'RoamR shows your place on the trip map, and shares it only after you choose to.' }],
+        ['expo-image-picker', { photosPermission: 'RoamR adds the photo you pick to your trip.', cameraPermission: false, microphonePermission: MIC }],
         ['expo-notifications', { color: '#1DBEFC' }],
         ['@livekit/react-native-expo-plugin', { android: { audioType: 'communication' } }],
-        ['@config-plugins/react-native-webrtc', { microphonePermission: 'RoamR uses the microphone for calls you start or join.', cameraPermission: false }],
+        ['@config-plugins/react-native-webrtc', { microphonePermission: MIC, cameraPermission: false }],
         '@maplibre/maplibre-react-native',
         '@react-native-community/datetimepicker',
       ]),
