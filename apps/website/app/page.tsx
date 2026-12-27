@@ -2,6 +2,7 @@ import Image from "next/image";
 import FirstRelease from "@/components/landing/FirstRelease";
 import Footer from "@/components/landing/Footer";
 import Journey from "@/components/landing/Journey";
+import RoadPhotos from "@/components/landing/RoadPhotos";
 import WaitlistSection from "@/components/landing/WaitlistSection";
 import { DEMO_URL, primary } from "@/lib/demo";
 
@@ -45,6 +46,7 @@ export default function Home() {
             </p>
           </div>
         </Journey>
+        <RoadPhotos />
         <FirstRelease />
         <WaitlistSection />
       </main>

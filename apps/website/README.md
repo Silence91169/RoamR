@@ -38,3 +38,7 @@ address is in `lib/demo.ts`, and the planned scope in
 The relief map comes in a desktop and a phone size. `Designs/website-map` has the scripts that draw it, and `lib/route.ts`,
 from OpenStreetMap roads and Terrain Tiles heights. Keep the credits in the
 footer. The site's earlier artwork is in `Designs/website-originals`.
+
+The four road photos are from Wikimedia Commons under CC BY-SA. Their authors,
+licences and source pages are in `components/landing/RoadPhotos.tsx`; keep the
+credit under each photo.
