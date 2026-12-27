@@ -5,7 +5,7 @@
   "scripts": {
     "services": "node services.mjs",
     "backend": "node --test --test-concurrency=1 backend.test.mjs",
-    "voice": "node --test voice.test.mjs"
+    "voice": "node --test --test-concurrency=1 voice.test.mjs"
   },
   "devDependencies": { "@supabase/supabase-js": "2.121.0" }
 }

@@ -395,13 +395,13 @@ $$;
 /* Works signed out: the holder of a link sees what the trip is, and nothing private about it. */
 create function public.peek_invite(token text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare i public.trip_invites; t public.trips; state text;
+declare i public.trip_invites; t public.trips; standing text;
 begin
   select * into i from public.trip_invites where token_hash = extensions.digest(token, 'sha256');
   select * into t from public.trips where id = i.trip_id;
-  state := private.invite_state(i, t);
-  if state <> 'open' then return jsonb_build_object('state', state); end if;
-  return jsonb_build_object('state', state, 'title', t.title, 'from', t.origin ->> 'area', 'to', t.destination ->> 'area', 'date', t.departs_local::date,
+  standing := private.invite_state(i, t);
+  if standing <> 'open' then return jsonb_build_object('state', standing); end if;
+  return jsonb_build_object('state', standing, 'title', t.title, 'from', t.origin ->> 'area', 'to', t.destination ->> 'area', 'date', t.departs_local::date,
     'mode', t.mode, 'status', t.status, 'organizer', private.name_of(t.organizer),
     'going', (select count(*) from public.trip_members where trip_id = t.id and state = 'approved' and rsvp = 'going'),
     -- Only members learn the id.
@@ -410,14 +410,14 @@ end $$;
 
 create function public.accept_invite(token text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.me(); i public.trip_invites; t public.trips; was text; state text;
+declare uid uuid := private.me(); i public.trip_invites; t public.trips; was text; standing text;
 begin
   perform private.limit_rate('accept', 30, '1 hour');
   select * into i from public.trip_invites where token_hash = extensions.digest(token, 'sha256') for update;
   select * into t from public.trips where id = i.trip_id;
   if private.is_member(t.id, uid) then return t.id; end if;
-  state := private.invite_state(i, t);
-  if state <> 'open' then raise exception 'invite_%', state; end if;
+  standing := private.invite_state(i, t);
+  if standing <> 'open' then raise exception 'invite_%', standing; end if;
   select m.state into was from public.trip_members m where trip_id = t.id and user_id = uid;
   -- A person the organizer removed or blocked cannot come back through an old link.
   if was = 'removed' or private.is_blocked(uid, t.organizer) then raise exception 'invite_invalid'; end if;
