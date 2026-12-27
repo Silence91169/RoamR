@@ -1,20 +1,15 @@
 @import "tailwindcss";
 
-/* Colours come from Docs/brand-tokens.md. "path-deep" is Path Green darkened
-   until it passes 4.5:1 as text on light backgrounds. */
+/* Colours come from Docs/brand-tokens.md. */
 @theme {
   --color-night: #0f1923;
-  --color-surface: #1a2635;
-  --color-mist: #f0f8ff;
   --color-sky: #1dbefc;
   --color-trail: #ff6b35;
-  --color-path: #1d9e75;
-  --color-path-deep: #126b4f;
-  --color-ink-soft: #42505e;
+  --color-ink-soft: #46525d;
 }
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-anek), system-ui, sans-serif;
 }
 
 :root {
@@ -30,43 +25,71 @@ body {
   color: var(--color-night);
 }
 
-section[id] {
-  scroll-margin-top: 1rem;
-}
-
 h1,
 h2 {
+  font-stretch: 78%;
+  font-weight: 700;
   text-wrap: balance;
 }
 
 a,
-button,
-label {
+button {
   touch-action: manipulation;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-sky);
+  outline: 3px solid var(--color-night);
   outline-offset: 3px;
 }
 
-/* Travellers in the phone preview follow the drawn route once, then stop. */
-.mover {
+/* The map is larger than its frame; Journey.tsx slides it to follow the road. */
+.map-frame {
+  container-type: size;
+  --zoom: 1.6;
+}
+
+.map-sheet {
+  --w: max(100cqw * var(--zoom), 80cqh);
+  --h: calc(var(--w) * 1.25);
   position: absolute;
   top: 0;
   left: 0;
-  offset-rotate: 0deg;
-  offset-anchor: center;
-  offset-distance: var(--to);
+  width: var(--w);
+  height: var(--h);
+  transform: translate(
+    clamp(100cqw - var(--w), 50cqw - var(--x) * var(--w), 0px),
+    clamp(100cqh - var(--h), 50cqh - var(--y) * var(--h), 0px)
+  );
 }
 
-.playing .mover {
-  animation: travel 9s cubic-bezier(0.3, 0, 0.3, 1) var(--delay, 0s) both;
+.map-label {
+  position: absolute;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 5px #fff,
+    0 0 8px #fff;
 }
 
-@keyframes travel {
+.sos-ring {
+  animation: sos 1.6s ease-out 3;
+}
+
+@keyframes sos {
   from {
-    offset-distance: var(--from);
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+}
+
+@media (min-width: 1024px) {
+  .map-frame {
+    --zoom: 1.2;
   }
 }
 
@@ -74,7 +97,7 @@ label {
   html {
     scroll-behavior: auto;
   }
-  .playing .mover {
+  .sos-ring {
     animation: none;
   }
 }

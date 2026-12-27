@@ -1,36 +1,18 @@
-import Image from "next/image";
 import { waitlistOpen } from "@/lib/waitlist";
 import WaitlistForm from "./WaitlistForm";
 
 export default function WaitlistSection() {
   return (
-    <section id="waitlist" className="relative overflow-hidden bg-mist">
-      <Image
-        src="/assets/waitlist.webp"
-        alt=""
-        fill
-        sizes="100vw"
-        className="hidden object-cover lg:block"
-      />
-      <div className="relative mx-auto flex max-w-xl flex-col items-center px-5 py-20 text-center md:py-28">
-        <h2 className="text-4xl leading-[1.05] font-extrabold tracking-tight text-balance md:text-5xl">
-          Be there for the first trip
-        </h2>
-        {waitlistOpen ? (
-          <>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
-              Roamr is coming to Android and iPhone. Leave your email and we’ll
-              tell you when you can try it.
-            </p>
-            <WaitlistForm />
-          </>
-        ) : (
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
-            Roamr is coming to Android and iPhone. Early access sign-ups open
-            here soon.
-          </p>
-        )}
-      </div>
+    <section id="waitlist" className="relative z-20 bg-trail px-5 py-20 lg:px-12 lg:py-32">
+      <h2 className="max-w-[14ch] text-6xl leading-[0.88] tracking-[-0.015em] lg:text-[clamp(6rem,9vw,10rem)]">
+        We’re building the app India deserves
+      </h2>
+      <p className="mt-7 max-w-[44ch] text-xl leading-snug lg:text-2xl lg:leading-snug">
+        {waitlistOpen
+          ? "It isn’t out yet. Leave your email and we’ll write when you can try it on Android or iPhone."
+          : "It isn’t out yet. Sign-ups for early access open here soon."}
+      </p>
+      {waitlistOpen ? <WaitlistForm /> : null}
     </section>
   );
 }

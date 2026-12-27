@@ -30,5 +30,7 @@ The key can only add rows. Read the list in the Supabase dashboard.
 
 ## Images
 
-`public/assets` holds compressed WebP files, with separate crops for phones.
-The full-size originals are in `Designs/website-originals`.
+The only picture is the relief map in `public/assets`, in a desktop and a phone
+size. `Designs/website-map` has the scripts that draw it, and `lib/route.ts`,
+from OpenStreetMap roads and Terrain Tiles heights. Keep the credits in the
+footer. The site's earlier artwork is in `Designs/website-originals`.

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+const anek = Anek_Latin({
+  variable: "--font-anek",
   subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 const title = "Roamr: travel together";
@@ -22,14 +23,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eff1f7",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} antialiased`}>
+    <html lang="en" className={`${anek.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );
