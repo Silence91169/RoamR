@@ -1,41 +1,37 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Anek_Latin } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+const anek = Anek_Latin({
+  variable: "--font-anek",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  axes: ["wdth"],
 });
 
+const title = "Roamr: plan a trip with people going your way";
+const description =
+  "Plan a trip, find travellers taking the same road, and keep your crew on one map until everyone arrives. Try the demo while we build the app.";
+
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
-  title: "Roamr - Travel Together",
-  description:
-    "Connect and travel together with Roamr. Explore new destinations, share itineraries, and experience seamless roaming with your companion travel app.",
-  icons: {
-    icon: "/assets/logo1.png",
-    shortcut: "/assets/logo1.png",
-    apple: "/assets/logo1.png",
-  },
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: { default: title, template: "%s | Roamr" },
+  description,
+  openGraph: { title, description, siteName: "Roamr", type: "website" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${plusJakartaSans.variable} h-full antialiased`}
-    >
-      <body className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1">
-          {children}
-        </main>
-      </body>
+    <html lang="en" className={`${anek.variable} antialiased`}>
+      <body>{children}</body>
     </html>
   );
 }
