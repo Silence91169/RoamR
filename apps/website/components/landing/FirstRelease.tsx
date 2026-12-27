@@ -21,7 +21,7 @@ const plans = [
   },
   {
     name: "Arrival",
-    text: "Check in, and the people you chose will know you’re there.",
+    text: "Check in, and the people you choose get a message in Roamr. They need the app too.",
   },
   {
     name: "SOS practice",
