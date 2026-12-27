@@ -1,353 +1,199 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
-import { Avatar, AvatarStack } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { TravelerRow, useDistance } from '@/components/Cards';
-import { DemoTag } from '@/components/Demo';
-import { MeDot, PersonDot, SosRings } from '@/components/Dots';
-import { goBack } from '@/components/Header';
-import { Icon, type IconName } from '@/components/Icon';
-import { LiveMap, type LiveMapHandle, type MapMarker } from '@/components/LiveMap';
+import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
-import { SosButton } from '@/components/SosButton';
 import { Txt } from '@/components/Txt';
-import { brand, darkTheme as night, fill } from '@/constants/colors';
-import { FRIENDS, ME, person, positionOf, TRAVELERS, vehicles, type Person } from '@/data/people';
-import { distance, formatDuration, getRoute, places, type RouteKey } from '@/lib/geo';
-import { LIVE_GROUP, useApp } from '@/store/useApp';
+import { brand } from '@/constants/colors';
+import { useTheme } from '@/hooks/useTheme';
+import { rpc } from '@/lib/api';
+import { useData } from '@/lib/data';
+import { ago, count, km, modes, duration } from '@/lib/format';
+import { between, remaining } from '@/lib/geo';
+import { allowLocation, showMe, stopSharing, useLocation, type Share } from '@/lib/location';
+import { useOnline } from '@/lib/network';
+import { useCrewLive, useMembers, useTrip } from '@/lib/queries';
+import type { Live, Nearby } from '@/lib/types';
+import { useMe } from '@/store/session';
+import { Avatar } from '@/parts/Avatar';
+import { Row, Toggle } from '@/parts/Controls';
+import { CrewCallButton } from '@/parts/CrewCall';
+import { TripMap } from '@/parts/map/TripMap';
+import type { MapHandle, Pin } from '@/parts/map/types';
+import { Empty, goBack, Header, IconButton, Note, Screen, Status } from '@/parts/Screen';
+import { ShareSheet, SharingNow } from '@/parts/Sharing';
+import { markers } from '@/parts/TripBits';
+import { CheckIn } from './TripScreen';
+import { attempt, say } from '@/parts/Toast';
 
-type Mode = 'solo' | 'crew';
-const START = 0.28;
-const PEEK = 88;
-const ROW = 70;
+const words: Record<Live['state'], string> = { live: 'Live', stale: 'Out of date', offline: 'No signal', hidden: 'Not sharing' };
+/** The server worked this out when it answered; time passing since then can only make it older. */
+export function freshness(p: Live, now: number): Live['state'] {
+  if (p.state === 'hidden' || !p.recorded_at) return p.state;
+  const age = now - Date.parse(p.recorded_at);
+  return age > 15 * 6e4 ? 'offline' : age > 2 * 6e4 ? 'stale' : 'live';
+}
 
 export function MapScreen() {
-  const params = useLocalSearchParams<{ who?: string; route?: string; search?: string; sos?: string; group?: string }>();
-  const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
-  const short = height < 700;
-  const map = useRef<LiveMapHandle>(null);
-  const t = useApp((s) => s.t);
-  const sosActive = useApp((s) => s.sos);
-  const { sharing } = useApp((s) => s.settings);
-  const toggle = useApp((s) => s.toggle);
-  const say = useApp((s) => s.say);
-  const group = useApp((s) => s.groups.find((g) => g.id === (params.group ?? LIVE_GROUP)));
-  const crew = useMemo(() => (group?.members ?? []).map(person), [group?.members]);
-  const inCrew = (id: string) => crew.some((p) => p.id === id);
-  const [mode, setMode] = useState<Mode>(params.group || (params.who && inCrew(params.who)) ? 'crew' : 'solo');
-  const [picked, setPicked] = useState<string | undefined>(params.who);
-  const [follow, setFollow] = useState(!params.who && !params.route);
-  const [searching, setSearching] = useState(params.search === '1');
-  const [query, setQuery] = useState('');
-  const [scale, setScale] = useState(START);
-  const far = scale < (mode === 'crew' ? 0.075 : 0.14);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const me = useMe();
+  const online = useOnline((s) => s.online);
+  const { top, bottom } = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const map = useRef<MapHandle>(null);
+  const trip = useTrip(id);
+  const t = trip.data;
+  const active = t?.status === 'active';
+  const crew = useCrewLive(id, active);
+  const self = useMembers(id).data?.find((m) => m.user_id === me);
+  const loc = useLocation();
+  const [tab, setTab] = useState<'crew' | 'around'>('crew');
+  const [asking, setAsking] = useState<Share | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [showing, setShowing] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const panel = Math.min(height * 0.46, 380);
 
-  const route = (params.route ?? ME.route) as RouteKey;
-  const viewingRoute = !!params.route;
-  const people = mode === 'crew' ? crew : TRAVELERS;
-  const me = useMemo(() => positionOf(ME, t), [t]);
+  // Freshness changes with time, and hints can be missed on a bad connection.
+  const { refresh } = crew;
+  useEffect(() => { const i = setInterval(() => { setNow(Date.now()); if (active) refresh(); }, 20000); return () => clearInterval(i); }, [active, refresh]);
+  const sharingCrew = loc.trip === id && !!loc.crew;
+  const nearbyOn = loc.trip === id && !!loc.nearby;
+  useEffect(() => (showing ? showMe({}) : undefined), [showing]);
+  const around = useData<Nearby[]>(`around:${id}`, () => rpc('around_me', { trip: id }), { enabled: active && nearbyOn && tab === 'around', volatile: true });
+  const readAround = around.refresh;
+  useEffect(() => { if (!nearbyOn || tab !== 'around') return; const i = setInterval(readAround, 30000); return () => clearInterval(i); }, [nearbyOn, tab, readAround]);
+  // The first look can come before this phone has said where it is.
+  useEffect(() => { if (nearbyOn && loc.sentAt) readAround(); }, [nearbyOn, !!loc.sentAt, readAround]);
 
-  const pick = (id: string) => {
-    if (inCrew(id)) setMode('crew');
-    else if (id !== 'me') setMode('solo');
-    setPicked(id);
-    setFollow(false);
-    const p = positionOf(person(id), t);
-    // Sit a little above centre so the card does not cover the dot.
-    map.current?.flyTo({ x: p.x, y: p.y + (short ? 350 : 230) }, 0.3);
-  };
-
-  // Frame whatever the screen was opened for, once the map has a size.
-  useEffect(() => {
-    const id = setTimeout(() => {
-      if (params.route) map.current?.fitTo(getRoute(route).points, 60);
-      else if (params.who) pick(params.who);
-      else if (params.group) showCrew();
-    }, 80);
-    return () => clearTimeout(id);
-    // Runs once per opening; the params do not change afterwards.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const showCrew = () => {
-    setMode('crew');
-    setPicked(undefined);
-    setFollow(false);
-    map.current?.fitTo([me, ...crew.map((f) => positionOf(f, t))], 90);
-  };
-  const showSolo = () => {
-    setMode('solo');
-    setPicked(undefined);
-    setFollow(true);
-    map.current?.flyTo(me, START);
-  };
-
-  const markers: MapMarker[] = [
-    ...people.map((p) => ({
-      id: p.id,
-      point: positionOf(p, t),
-      z: p.id === picked ? 5 : 1,
-      node: <PersonDot who={p} crew={mode === 'crew'} small={far} selected={p.id === picked} sos={p.id === 'aman' && params.sos === '1'} onPress={() => pick(p.id)} />,
-    })),
-    ...(sosActive ? [{ id: 'rings', point: me, z: 0, node: <SosRings /> }] : []),
-    { id: 'me', point: me, z: 3, node: <MeDot sos={sosActive} hidden={!sharing} /> },
-  ];
-
-  const q = query.trim().toLowerCase();
-  const hits = searching
-    ? [
-        ...places.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 5).map((p) => ({
-          key: p.name, label: p.name, icon: 'pin' as IconName, go: () => { setFollow(false); map.current?.flyTo(p, 0.14); },
-        })),
-        ...[...FRIENDS, ...TRAVELERS].filter((p) => q && p.name.toLowerCase().includes(q)).map((p) => ({
-          key: p.id, label: p.name, icon: 'user' as IconName, go: () => pick(p.id),
-        })),
-      ]
-    : [];
-
-  const trip = getRoute(route);
-  const summary = viewingRoute
-    ? { title: route.replace('-', ' to '), sub: `${trip.km} km, about ${formatDuration(trip.min)}` }
-    : mode === 'crew'
-      ? { title: group?.name ?? 'My crew', sub: `${crew.filter((f) => !f.offline).length} of ${crew.length} friends moving now` }
-      : { title: `${TRAVELERS.length} travelers around you`, sub: `${TRAVELERS.filter((p) => distance(positionOf(p, t), me) <= 500).length} within 5 km` };
-
-  return (
-    <View style={styles.page}>
-      <LiveMap
-        ref={map}
-        initial={{ cx: me.x, cy: me.y, k: START }}
-        markers={markers}
-        route={route}
-        follow={follow ? me : undefined}
-        onScale={setScale}
-        onUserMove={() => setFollow(false)}
-      />
-
-      {!picked && <Txt v="caption" c="rgba(255,255,255,0.72)" style={[styles.credit, { bottom: PEEK + insets.bottom + 6 }]}>© OpenStreetMap, Overture</Txt>}
-
-      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 10 }]}>
-        <View style={styles.bar}>
-          <Press onPress={searching ? () => setSearching(false) : goBack} accessibilityLabel="Back" style={styles.icon}>
-            <Icon name="left" color="#fff" size={24} />
-          </Press>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onFocus={() => setSearching(true)}
-            autoFocus={params.search === '1'}
-            placeholder={width < 370 ? 'Search' : 'Search places or people'}
-            placeholderTextColor={night.sub}
-            accessibilityLabel="Search places and people"
-            style={styles.input}
-          />
-          {searching ? (
-            <Press onPress={() => { setQuery(''); setSearching(false); }} accessibilityLabel="Clear search" style={styles.icon}>
-              <Icon name="close" size={20} color="#fff" />
-            </Press>
-          ) : (
-            <View style={styles.demo}><DemoTag /></View>
-          )}
-        </View>
-        {searching ? (
-          <View style={styles.results}>
-            {hits.map((h) => (
-              <Press key={h.key} scale={0.99} style={styles.hit} onPress={() => { h.go(); setSearching(false); setQuery(''); }}>
-                <Icon name={h.icon} size={20} color={night.sub} />
-                <Txt c="#fff">{h.label}</Txt>
-              </Press>
-            ))}
-            {!hits.length && <Txt v="small" c={night.sub} style={styles.none}>No match. Try Lonavala, Karjat or Priya.</Txt>}
+  const others = useMemo(() => (crew.data ?? []).filter((p) => p.user_id !== me), [crew.data, me]);
+  const near = nearbyOn && tab === 'around' ? around.data ?? [] : [];
+  const pins = useMemo<Pin[]>(() => {
+    if (!t) return [];
+    const list: Pin[] = [];
+    if (t.origin) list.push({ ...t.origin, id: 'origin', label: `Start: ${t.origin.label}`, node: <View style={markers.end} /> });
+    t.stops.forEach((s, i) => list.push({ ...s, id: s.id, label: `Stop ${i + 1}: ${s.label}`, node: <View style={markers.stop} /> }));
+    if (t.meetup) list.push({ ...t.meetup, id: 'meetup', at: 'bottom', z: 2, label: `Meeting point: ${t.meetup.label}`, node: <Icon name="pin" size={34} color="#fff" solid="#4C6072" weight={1.6} /> });
+    if (t.destination) list.push({ ...t.destination, id: 'destination', at: 'bottom', z: 2, label: `Destination: ${t.destination.label}`, node: <Icon name="pin" size={40} color="#fff" solid="#0B6E4F" weight={1.6} /> });
+    for (const p of others) {
+      if (p.lat == null || p.lng == null) continue;
+      const state = freshness(p, now);
+      list.push({
+        id: p.user_id, lat: p.lat, lng: p.lng, z: chosen === p.user_id ? 6 : 4, label: `${p.name}, ${words[state]}, ${ago(p.recorded_at!, now)}`, onPress: () => setChosen(p.user_id),
+        node: (
+          <View style={styles.person}>
+            <Avatar name={p.name} role="crew" size={42} faded={state !== 'live'} ring={chosen === p.user_id ? brand.roamrBlue : '#fff'} />
+            {state !== 'live' && <View style={styles.age}><Txt v="caption" c="#fff" style={styles.tiny}>{ago(p.recorded_at!, now)}</Txt></View>}
           </View>
+        ),
+      });
+    }
+    if (loc.here) list.push({ lat: loc.here.lat, lng: loc.here.lng, id: 'me', z: 5, label: 'You', node: <View style={markers.me} /> });
+    return list;
+  }, [t, others, loc.here, chosen, now]);
+  const areas = useMemo(() => near.map((n) => ({ id: n.user_id, ...n.area })), [near]);
+
+  if (!t) return <Screen header={<Header back title="Live map" />}>{trip.error?.code === 'not_found' ? <Empty title="You cannot see this trip" body="You may no longer be part of it." action="Back to your trips" onPress={() => router.replace('/home')} /> : <Status of={trip} />}</Screen>;
+
+  const all = [t.origin, ...t.stops, t.destination].filter((p) => !!p);
+  const left = loc.here && t.route ? remaining(t.route, loc.here) : null;
+  const locate = async () => {
+    if (loc.here) { map.current?.go(loc.here); return; }
+    if (await allowLocation()) { setShowing(true); say('Showing you on this map. Only you can see it.'); } else say('Location is off for RoamR. Allow it in your settings to see yourself here.');
+  };
+  return (
+    <View style={[styles.page, { backgroundColor: theme.bg }]}>
+      <TripMap ref={map} route={t.route?.line} pins={pins} areas={areas} show={all} inset={{ top: top + 60, bottom: panel }} />
+      <View pointerEvents="box-none" style={[styles.top, { top: top + 8 }]}>
+        <IconButton icon="left" label="Back" onPress={() => goBack(`/trip/${id}`)} style={[styles.round, { backgroundColor: theme.surface }]} />
+        <Press onPress={() => router.push(`/trip/${id}`)} style={[styles.name, { backgroundColor: '#0B6E4F' }]} accessibilityLabel={`${t.title}, trip details`}>
+          <Txt v="number" c="#fff" numberOfLines={1}>{t.destination?.area}</Txt>
+          <Txt v="caption" c="#fff" numberOfLines={1}>{left ? `${km(left.distance_m)} and about ${duration(left.duration_s)} to go` : t.route ? `${km(t.route.distance_m)} in all` : 'No route'}</Txt>
+        </Press>
+        <View style={styles.side}>
+          <IconButton icon="locate" label="Show me on the map" onPress={locate} style={[styles.round, { backgroundColor: theme.surface }]} />
+          <IconButton icon="expand" label="Show the whole route" onPress={() => map.current?.fit(all)} style={[styles.round, { backgroundColor: theme.surface }]} />
+        </View>
+      </View>
+
+      <View style={[styles.panel, { backgroundColor: theme.surface, height: panel }]}>
+        {!active ? (
+          <View style={styles.body}><Txt v="strong">{t.status === 'upcoming' ? 'The live map opens when the trip starts' : 'This trip is over'}</Txt><Txt c="sub">{t.status === 'upcoming' ? 'Until then nobody can share a location here.' : 'Everyone’s location sharing has ended.'}</Txt></View>
         ) : (
-          <View role="tablist" style={styles.modes}>
-            <ModeTab label="Nearby" n={TRAVELERS.length} tint={fill.traveler} on={mode === 'solo'} onPress={showSolo} />
-            <ModeTab label="My crew" n={crew.length} tint={fill.crew} on={mode === 'crew'} onPress={showCrew} />
-          </View>
-        )}
-      </View>
-
-      <PeopleSheet people={people} title={summary.title} sub={summary.sub} onPick={pick} bottom={insets.bottom}>
-        {!searching && (
-          <View pointerEvents="box-none" style={styles.dock}>
-            {picked && short ? <View /> : <Press
-              onPress={() => { toggle('sharing'); say(sharing ? 'Your location is hidden from everyone' : 'Your crew and nearby travelers can see you again'); }}
-              accessibilityLabel={sharing ? 'Sharing your location. Tap to hide it' : 'Your location is hidden. Tap to share it'}
-              style={[styles.state, !sharing && styles.stateOff]}
-            >
-              <Icon name={sharing ? 'eye' : 'hidden'} size={20} color={sharing ? night.live : brand.deepNight} weight={2.2} />
-              <Txt v="small" c={sharing ? '#fff' : brand.deepNight} style={styles.bold}>{sharing ? 'Visible to others' : 'You are hidden'}</Txt>
-            </Press>}
-            <View pointerEvents="box-none" style={styles.controls}>
-              {!picked && height >= 600 && (
-                <View style={styles.zoom}>
-                  <Press onPress={() => map.current?.zoomBy(1.7)} accessibilityLabel="Zoom in" style={styles.control}><Icon name="plus" color="#fff" /></Press>
-                  <View style={styles.rule} />
-                  <Press onPress={() => map.current?.zoomBy(1 / 1.7)} accessibilityLabel="Zoom out" style={styles.control}><Icon name="minus" color="#fff" /></Press>
-                </View>
-              )}
-              {!(picked && short) && <Press
-                onPress={() => { setPicked(undefined); setFollow(true); map.current?.flyTo(me, START); }}
-                accessibilityLabel="Center on me"
-                style={[styles.control, styles.solo, follow && styles.following]}
-              >
-                <Icon name="locate" size={24} color={follow ? brand.deepNight : '#fff'} />
-              </Press>}
-              <SosButton />
+          <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottom + 16 }]}>
+            {!online && <Note icon="hidden">You are offline. Places are as old as they say and will not update.</Note>}
+            <View style={styles.pair}>
+              {!sharingCrew && <Button small label="Share with crew" short="Share place" onPress={() => setAsking('crew')} style={styles.page} />}
+              <CrewCallButton small trip={id} style={styles.page} />
             </View>
-          </View>
-        )}
-        {picked && picked !== 'me' && !searching && (
-          <PersonCard key={picked} who={person(picked)} group={mode === 'crew' ? group?.id : undefined} sos={picked === 'aman' && params.sos === '1'} onClose={() => setPicked(undefined)} />
-        )}
-      </PeopleSheet>
-    </View>
-  );
-}
-
-function ModeTab({ label, n, tint, on, onPress }: { label: string; n: number; tint: string; on: boolean; onPress: () => void }) {
-  return (
-    <Press role="tab" aria-selected={on} accessibilityLabel={label} onPress={onPress} style={[styles.mode, on && { backgroundColor: tint }]}>
-      {!on && <View style={[styles.key, { backgroundColor: tint }]} />}
-      <Txt v="small" c="#fff" style={styles.bold}>{label}</Txt>
-      <Txt v="small" c={on ? '#fff' : night.sub} style={styles.bold}>{n}</Txt>
-    </Press>
-  );
-}
-
-function PersonCard({ who, group, sos, onClose }: { who: Person; group?: string; sos: boolean; onClose: () => void }) {
-  const away = useDistance(who);
-  const { connected, connect, say } = useApp();
-  const on = connected.includes(who.id);
-  return (
-    <View style={[styles.person, sos && styles.personSos]}>
-      <View style={styles.personRow}>
-        <Avatar name={who.name} size={54} status={who.offline ? 'offline' : 'online'} />
-        <View style={styles.grow}>
-          <Txt v="heading" c="#fff">{sos ? `${who.name} needs help` : who.name}</Txt>
-          <Txt v="small" c={night.sub}>{who.offline ? `${who.offline}, ${away} back` : `${away} away, ${vehicles[who.by].toLowerCase()}`}</Txt>
-        </View>
-        <Press onPress={onClose} accessibilityLabel="Close" style={styles.icon}><Icon name="close" size={18} color={night.sub} /></Press>
-      </View>
-      <Txt v="small" c="#fff">{sos ? 'This alert is simulated. Reply to see how the crew sorts it out.' : `${who.trip}. ${who.note}.`}</Txt>
-      {group ? (
-        <Button small icon="chat" label={sos ? 'Reply to Aman' : 'Message in group'} onPress={() => router.push(`/chat/${group}`)} />
-      ) : (
-        <Button
-          small
-          kind={on ? 'quiet' : 'primary'}
-          icon={on ? 'check' : 'plus'}
-          label={on ? 'Connected' : 'Connect'}
-          onPress={() => {
-            connect(who.id);
-            say(on ? `Disconnected from ${who.name}` : `You and ${who.name} are connected`);
-          }}
-        />
-      )}
-    </View>
-  );
-}
-
-const SPRING = { duration: 320, dampingRatio: 0.85 };
-
-function PeopleSheet({ people, title, sub, onPick, bottom, children }: {
-  people: Person[]; title: string; sub: string; onPick: (id: string) => void; bottom: number; children: React.ReactNode;
-}) {
-  const { height, width } = useWindowDimensions();
-  const [open, setOpen] = useState(false);
-  // Only as tall as the list needs, so a small crew does not open an empty drawer.
-  const full = Math.min(PEEK + people.length * ROW + 20, Math.round(height * 0.6));
-  const travel = full - PEEK;
-  // 0 is open and 1 is closed, so the drawer stays put when its height changes.
-  const shut = useSharedValue(1);
-  const toggle = (next: boolean) => {
-    setOpen(next);
-    shut.set(withSpring(next ? 0 : 1, SPRING));
-  };
-  const pan = usePanGesture({
-    activeOffsetY: [-6, 6],
-    onUpdate: (e) => {
-      'worklet';
-      shut.set(Math.min(1, Math.max(0, shut.get() + e.changeY / travel)));
-    },
-    onDeactivate: (e) => {
-      'worklet';
-      const next = Math.abs(e.velocityY) > 400 ? e.velocityY < 0 : shut.get() < 0.5;
-      shut.set(withSpring(next ? 0 : 1, { ...SPRING, velocity: e.velocityY / travel }));
-      scheduleOnRN(setOpen, next);
-    },
-  });
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: shut.get() * travel }] }));
-  return (
-    <Animated.View pointerEvents="box-none" style={[styles.sheetHost, slide]}>
-      <View pointerEvents="box-none" style={styles.above}>{!open && children}</View>
-      <View style={[styles.sheet, { height: full + bottom }]}>
-        <GestureDetector gesture={pan}>
-          <View collapsable={false}>
-            <Press scale={1} onPress={() => toggle(!open)} aria-expanded={open} style={styles.handleArea}>
-              <View style={styles.handle} />
-              <View style={styles.sheetHead}>
-                <View style={styles.grow}>
-                  <Txt v="heading" c="#fff" numberOfLines={1}>{title}</Txt>
-                  <Txt v="small" c={night.sub} numberOfLines={1}>{sub}</Txt>
-                </View>
-                {!open && width >= 400 && <AvatarStack names={people.map((p) => p.name)} max={3} />}
-                <Icon name={open ? 'down' : 'up'} color={night.sub} size={20} />
+            <SharingNow trip={id} />
+            <View role="tablist" style={[styles.tabs, { backgroundColor: theme.raised }]}>
+              {(['crew', 'around'] as const).map((k) => (
+                <Press key={k} role="tab" aria-selected={tab === k} onPress={() => setTab(k)} style={[styles.tab, tab === k && { backgroundColor: theme.surface }]}><Txt v="small" c={tab === k ? 'text' : 'sub'} style={styles.bold}>{k === 'crew' ? 'Crew' : 'Around Me'}</Txt></Press>
+              ))}
+            </View>
+            {tab === 'crew' ? (
+              <View>
+                <Status of={crew} rows={2} />
+                {others.map((p) => <CrewRow key={p.user_id} p={p} now={now} here={loc.here} on={chosen === p.user_id} onPress={() => { setChosen(p.user_id); if (p.lat != null && p.lng != null) map.current?.go({ lat: p.lat, lng: p.lng }); }} />)}
+                {crew.data && !others.length && <Txt v="small" c="sub">You are the only one going. Invite people from the trip.</Txt>}
               </View>
-            </Press>
-          </View>
-        </GestureDetector>
-        <ScrollView showsVerticalScrollIndicator={false} aria-hidden={!open} pointerEvents={open ? 'auto' : 'none'} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 16 }}>
-          {people.map((p) => (
-            <TravelerRow key={p.id} who={p} onPress={() => { toggle(false); onPick(p.id); }} />
-          ))}
-        </ScrollView>
+            ) : (
+              <View>
+                <Toggle label="Around Me" sub={nearbyOn ? 'Other travelers can see your area too' : 'Off. Nobody outside your crew can see you.'} value={nearbyOn} onChange={(v) => { if (v) setAsking('nearby'); else attempt(() => stopSharing('nearby')); }} />
+                {nearbyOn && <Around q={around} />}
+              </View>
+            )}
+            {self && <CheckIn trip={t} self={self} />}
+          </ScrollView>
+        )}
       </View>
-    </Animated.View>
+      <ShareSheet what={asking} trip={id} onClose={() => setAsking(null)} />
+    </View>
   );
 }
 
-const panel = 'rgba(26,40,56,0.96)';
-const lift = '0 4px 14px rgba(0,0,0,0.32)';
+function CrewRow({ p, now, here, on, onPress }: { p: Live; now: number; here: { lat: number; lng: number } | null; on: boolean; onPress: () => void }) {
+  const state = freshness(p, now);
+  const far = here && p.lat != null && p.lng != null ? `, ${km(between(here, { lat: p.lat, lng: p.lng }))} from you` : '';
+  const sub = state === 'hidden' ? 'Not sharing their location' : !p.recorded_at ? 'Sharing, no place yet' : `${words[state]}, ${ago(p.recorded_at, now)}${far}`;
+  return <Row left={<Avatar name={p.name} role="crew" size={40} faded={state !== 'live'} ring={on ? brand.roamrBlue : undefined} />} title={p.name} sub={p.arrived_at ? `Arrived. ${sub}` : sub} onPress={state === 'hidden' ? undefined : onPress} />;
+}
+
+export function reason(n: Nearby) {
+  const how = n.same_way ? 'Going your way' : 'Going another way';
+  return `${how}${n.overlap ? `, about ${n.overlap}% of your route` : ''}${n.toward ? `, toward ${n.toward}` : ''}`;
+}
+function Around({ q }: { q: ReturnType<typeof useData<Nearby[]>> }) {
+  // Before the first place is sent there is nothing to compare, and the server says so.
+  if (!q.data && q.error?.code === 'not_sharing') return <Txt v="small" c="sub">Waiting for your location.</Txt>;
+  return (
+    <View aria-live="polite">
+      <Status of={q} rows={2} empty={<Txt v="small" c="sub">Nobody with Around Me on is within about 15 km. This checks again every 30 seconds.</Txt>} />
+      {!!q.data?.length && <Txt v="small" c="sub">{count(q.data.length, 'traveler')} nearby. The map shows areas, not exact places.</Txt>}
+      {q.data?.map((n) => (
+        <Row key={n.user_id} left={<Avatar name={n.name} size={40} />} title={`${n.name}, about ${n.about_km} km away`} sub={`${reason(n)}. ${modes[n.mode].label}, seen in the last ${n.minutes_ago} min.`} onPress={() => router.push(`/person/${n.user_id}?name=${encodeURIComponent(n.name)}`)} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  // `clip` stops browsers scrolling the closed sheet into view on focus.
-  page: { flex: 1, backgroundColor: brand.deepNight, overflow: (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden' },
-  grow: { flex: 1 },
+  page: { flex: 1 },
   bold: { fontWeight: '700' },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 14, gap: 10 },
-  bar: { height: 54, borderRadius: 16, backgroundColor: panel, boxShadow: lift, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  demo: { paddingHorizontal: 8 },
-  icon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minWidth: 0, height: 46, color: '#fff', fontSize: 16, borderRadius: 10 },
-  results: { backgroundColor: night.surface, borderRadius: 16, paddingVertical: 6, boxShadow: lift },
-  hit: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 16 },
-  none: { padding: 16 },
-  modes: { flexDirection: 'row', backgroundColor: panel, boxShadow: lift, borderRadius: 14, padding: 4, gap: 4 },
-  mode: { flex: 1, height: 44, borderRadius: 11, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
-  key: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, borderColor: '#fff' },
-  dock: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 14, paddingHorizontal: 14, backgroundColor: panel, boxShadow: lift, marginBottom: 14 },
-  stateOff: { backgroundColor: '#fff' },
-  controls: { gap: 10, alignItems: 'center' },
-  control: { width: 50, height: 48, alignItems: 'center', justifyContent: 'center' },
-  zoom: { backgroundColor: panel, borderRadius: 14, boxShadow: lift },
-  rule: { height: 1, backgroundColor: night.border, marginHorizontal: 10 },
-  solo: { height: 50, backgroundColor: panel, borderRadius: 14, boxShadow: lift },
-  following: { backgroundColor: brand.roamrBlue },
-  sheetHost: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  above: { paddingHorizontal: 14, paddingBottom: 14, gap: 12, alignItems: 'flex-end' },
-  sheet: { backgroundColor: night.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', boxShadow: '0 -6px 22px rgba(0,0,0,0.35)' },
-  handleArea: { height: PEEK, paddingHorizontal: 20, paddingTop: 9 },
-  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#5C7086' },
-  sheetHead: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  person: { alignSelf: 'stretch', backgroundColor: night.surface, borderRadius: 20, padding: 16, gap: 12, boxShadow: lift },
-  personSos: { borderWidth: 2.5, borderColor: brand.trailOrange },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  credit: { position: 'absolute', left: 16, fontSize: 12, lineHeight: 16 },
+  top: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  round: { borderRadius: 22, boxShadow: '0 2px 8px rgba(0,0,0,0.25)' },
+  side: { gap: 8 },
+  name: { flex: 1, borderRadius: 12, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 12, paddingVertical: 5, boxShadow: '0 2px 8px rgba(0,0,0,0.25)' },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 22, borderTopRightRadius: 22, boxShadow: '0 -4px 18px rgba(0,0,0,0.2)', overflow: 'hidden' },
+  body: { padding: 18, gap: 12 },
+  pair: { flexDirection: 'row', gap: 10 },
+  tabs: { flexDirection: 'row', borderRadius: 12, padding: 3 },
+  tab: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  person: { alignItems: 'center' },
+  age: { marginTop: -8, backgroundColor: '#5F6B77', borderRadius: 8, paddingHorizontal: 6 },
+  tiny: { fontSize: 11, lineHeight: 16, fontWeight: '600' },
 });

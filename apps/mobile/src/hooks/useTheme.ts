@@ -1,7 +1,7 @@
 import { createContext, createElement, use, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { darkTheme, lightTheme } from '@/constants/colors';
-import { useApp } from '@/store/useApp';
+import { useAppearance } from '@/store/appearance';
 
 const AlwaysDark = createContext(false);
 
@@ -12,7 +12,7 @@ export function ForceDark({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const system = useColorScheme();
-  const mode = useApp((s) => s.appearance);
+  const mode = useAppearance((s) => s.appearance);
   const dark = use(AlwaysDark) || (mode === 'auto' ? system !== 'light' : mode === 'dark');
   return dark ? darkTheme : lightTheme;
 }

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local development only. The hosted project is configured as described in Docs/release/setup.md.
+  "project_id": "roamr",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public"], "extra_search_path": ["public", "extensions"], "max_rows": 500 },
+  "db": { "port": 54322, "shadow_port": 54320, "major_version": 17, "seed": { "enabled": false } },
+  "realtime": { "enabled": true },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "storage": { "enabled": true, "file_size_limit": "8MiB" },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:8081",
+    "additional_redirect_urls": ["http://127.0.0.1:8081/**", "http://localhost:8081/**", "roamr://**"],
+    // Short, so a deleted account's last token stops working quickly.
+    "jwt_expiry": 900,
+    "enable_anonymous_sign_ins": false,
+    "rate_limit": { "email_sent": 200, "sign_in_sign_ups": 200, "token_verifications": 200, "token_refresh": 500 },
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "max_frequency": "1s",
+      "otp_length": 6,
+      "otp_expiry": 600,
+      "template": {
+        "magic_link": { "subject": "Your RoamR sign-in code", "content_path": "./supabase/templates/code.html" },
+        "confirmation": { "subject": "Your RoamR sign-in code", "content_path": "./supabase/templates/code.html" }
+      }
+    }
+  },
+  "edge_runtime": { "enabled": true, "policy": "per_worker" },
+  "functions": {
+    "geo": { "verify_jwt": true },
+    "voice": { "verify_jwt": true },
+    // These two are called by LiveKit and by the database, and check a signature or a secret themselves.
+    "voice-webhook": { "verify_jwt": false },
+    "jobs": { "verify_jwt": false }
+  }
+}

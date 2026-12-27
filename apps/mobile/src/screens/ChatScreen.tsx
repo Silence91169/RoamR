@@ -1,234 +1,246 @@
+import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { useDistance } from '@/components/Cards';
-import { DemoTag } from '@/components/Demo';
-import { PersonDot } from '@/components/Dots';
-import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
-import { MiniMap } from '@/components/MiniMap';
 import { Press } from '@/components/Press';
-import { Roamy } from '@/components/Roamy';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
-import { brand, fill } from '@/constants/colors';
-import { person, positionOf } from '@/data/people';
+import { brand } from '@/constants/colors';
 import { useTheme } from '@/hooks/useTheme';
-import { formatDuration, getRoute, type RouteKey } from '@/lib/geo';
-import { useApp, type Message } from '@/store/useApp';
+import { explain, ApiError, rpc } from '@/lib/api';
+import { clock, dayOf, tripWhen } from '@/lib/format';
+import { newId } from '@/lib/id';
+import { announce } from '@/lib/live';
+import { allowLocation } from '@/lib/location';
+import { discard, retry, send, useOutbox, type Item } from '@/lib/outbox';
+import { useChats, useMessages, useTrip, useTripCard, useTrips } from '@/lib/queries';
+import type { Message } from '@/lib/types';
+import { useMe } from '@/store/session';
+import { confirm } from '@/parts/Confirm';
+import { Row, Toggle } from '@/parts/Controls';
+import { CrewCallButton, useCallPerson } from '@/parts/CrewCall';
+import { Empty, Header, IconButton, Note, Saved, Status } from '@/parts/Screen';
+import { attempt, say } from '@/parts/Toast';
+import { FoundTrip } from './FindScreen';
+import { Report } from './PersonScreen';
+
+type Line = Message & { outbox?: Item };
 
 export function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const group = useApp((s) => s.groups.find((g) => g.id === id));
-  const messages = useApp((s) => s.messages[id]) ?? [];
-  const typing = useApp((s) => s.typing[id]);
-  const send = useApp((s) => s.send);
-  const routes = useApp((s) => s.routes);
-  const [text, setText] = useState('');
-  const [sharing, setSharing] = useState(false);
-  const { width } = useWindowDimensions();
-  // As many faces as fit beside the label.
-  const fits = Math.floor((Math.min(width, 400) - 142) / 46) - 1;
-  const online = group?.live ? group.members.filter((m) => !person(m).offline).length : 0;
-  const list = useRef<ComponentRef<typeof ScrollView>>(null);
-  const opened = useRef(messages.length);
+  const me = useMe();
+  const { bottom } = useSafeAreaInsets();
+  const chats = useChats();
+  const chat = chats.data?.find((c) => c.id === id);
+  const q = useMessages(id);
+  const items = useOutbox((s) => s.items);
+  const phone = useCallPerson();
+  const [picked, setPicked] = useState<Line | null>(null);
+  const [report, setReport] = useState<Line | null>(null);
+  const [menu, setMenu] = useState(false);
 
+  const lines = useMemo<Line[]>(() => {
+    const known = new Set(q.data?.map((m) => m.id));
+    const waiting = items.filter((i) => i.fn === 'send_message' && i.args.chat === id && !known.has(i.id)).map((i): Line => ({
+      id: i.id, conversation_id: id, sender: me, kind: i.args.message_kind as Message['kind'], body: String(i.args.text_body ?? ''), trip_id: (i.args.about_trip as string) ?? null,
+      seq: Infinity, created_at: new Date(i.at).toISOString(), deleted_at: null, outbox: i,
+      place: i.args.lat ? { lat: i.args.lat as number, lng: i.args.lng as number, expires_at: '9999' } : null,
+    }));
+    return [...(q.data ?? []), ...waiting].reverse();
+  }, [q.data, items, id, me]);
+
+  const newest = q.data?.at(-1)?.seq;
+  const behind = !!chat && !!newest && (newest > chat.last_read || chat.unread > 0);
   useEffect(() => {
-    const timer = setTimeout(() => list.current?.scrollToEnd({ animated: messages.length > opened.current }), 50);
-    return () => clearTimeout(timer);
-  }, [messages.length, typing]);
+    if (behind && !q.saved) rpc('mark_read', { chat: id, up_to: newest }).then(() => announce('chats')).catch(() => {});
+  }, [behind, newest, id, q.saved]);
 
-  if (!group) {
-    return (
-      <View style={[styles.page, styles.missing, { backgroundColor: theme.bg }]}>
-        <Roamy mood="sad" />
-        <Txt v="heading">This group is not here</Txt>
-        <Txt c="sub" style={styles.centered}>Groups you create in the demo are cleared when the page reloads.</Txt>
-        <Button label="See your groups" onPress={() => router.replace('/groups')} />
-      </View>
-    );
+  const gone = q.error?.code === 'not_found' || (chats.data && !chat && !chats.saved);
+  if (gone) {
+    return <View style={[styles.page, { backgroundColor: theme.bg }]}><Header back="/chats" title="Chat" /><View style={styles.pad}><Empty title="You cannot see this chat" body="You may have left the trip, or it was deleted." action="Back to chats" onPress={() => router.replace('/chats')} /></View></View>;
   }
-
-  const submit = () => {
-    if (!text.trim()) return;
-    send(id, { kind: 'text', from: 'me', text: text.trim() });
-    setText('');
-  };
-
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.page, { backgroundColor: theme.bg }]}>
       <Header
-        back
-        title={group.name}
-        sub={online ? `${group.members.length + 1} members, ${online + 1} moving` : `${group.members.length + 1} ${group.members.length ? 'members' : 'member'}`}
-        right={<Button small kind="tonal" icon="map" label="Map" onPress={() => router.push(`/map?group=${id}`)} />}
-      />
-      <View style={[styles.members, { borderColor: theme.border }]}>
-        <Avatar name="Raj" size={40} status="online" />
-        {group.members.slice(0, fits).map((m) => <Avatar key={m} name={person(m).name} size={40} status={person(m).offline ? 'offline' : 'online'} />)}
-        {group.members.length > fits && <Txt v="small" c="sub" style={styles.bold}>+{group.members.length - fits}</Txt>}
-        <View style={styles.grow} />
-        <DemoTag label="Scripted" />
-      </View>
-
-      <ScrollView ref={list} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {messages.map((m, i) => (
-          <Bubble key={m.id} m={m} prev={messages[i - 1]} fresh={i >= opened.current} />
-        ))}
-        {typing && <Txt v="caption" c="sub" style={styles.typing}>{person(typing).name} is typing...</Txt>}
-      </ScrollView>
-
-      <View style={[styles.inputBar, { backgroundColor: theme.surface, borderColor: theme.border, paddingBottom: Math.max(insets.bottom, 10) }]}>
-        <Press onPress={() => send(id, { kind: 'location', from: 'me', until: 900 })} accessibilityLabel="Share live location" style={styles.tool}>
-          <Icon name="pin" color={theme.link} />
-        </Press>
-        <Press onPress={() => setSharing(true)} accessibilityLabel="Share a route" style={styles.tool}>
-          <Icon name="route" color={theme.link} />
-        </Press>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={submit}
-          submitBehavior="submit"
-          returnKeyType="send"
-          placeholder="Message"
-          accessibilityLabel="Message"
-          placeholderTextColor={theme.sub}
-          style={[styles.input, { backgroundColor: theme.raised, color: theme.text }]}
-        />
-        <Press onPress={submit} accessibilityLabel="Send" style={[styles.send, { backgroundColor: text.trim() ? brand.roamrBlue : theme.raised }]}>
-          <Icon name="send" color={text.trim() ? brand.deepNight : theme.sub} size={20} weight={2.2} />
-        </Press>
-      </View>
-
-      <Sheet open={sharing} title="Share a route" onClose={() => setSharing(false)}>
-        {routes.filter((r) => r.tab === 'mine').map((r) => (
-          <View key={r.id} style={styles.share}>
-            <View style={styles.grow}>
-              <Txt v="strong">{r.name}</Txt>
-              <Txt v="caption" c="sub">{getRoute(r.route).km} km, about {formatDuration(getRoute(r.route).min)}</Txt>
-            </View>
-            <Button small kind="tonal" label="Share" onPress={() => { send(id, { kind: 'route', from: 'me', route: r.route }); setSharing(false); }} />
+        back="/chats" title={chat?.title ?? 'Chat'} sub={chat?.kind === 'trip' ? 'Crew chat' : undefined}
+        right={
+          <View style={styles.tools}>
+            {chat?.kind === 'direct' && chat.can_send && <IconButton icon="phone" label={`Call ${chat.title}`} disabled={phone.busy} onPress={() => phone.call(chat.person!)} />}
+            <IconButton icon="more" label="Chat options" onPress={() => setMenu(true)} />
           </View>
-        ))}
-      </Sheet>
+        }
+      />
+      {chat?.trip_id && <Pinned trip={chat.trip_id} />}
+      <FlatList
+        inverted
+        data={lines}
+        keyExtractor={(m) => m.id}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={<Saved of={q} />}
+        ListEmptyComponent={<View style={styles.flip}><Status of={q} />{q.data && <Txt v="small" c="sub">No messages yet. Say hello.</Txt>}</View>}
+        renderItem={({ item: m, index }) => {
+          const above = lines[index + 1];
+          const day = !above || dayOf(above.created_at) !== dayOf(m.created_at);
+          return (
+            <View style={styles.item}>
+              {day && <Txt v="caption" c="sub" style={styles.day}>{dayOf(m.created_at)}</Txt>}
+              <Bubble m={m} mine={m.sender === me} named={chat?.kind === 'trip' && m.sender !== me && (day || above?.sender !== m.sender)} onPress={() => setPicked(m)} />
+            </View>
+          );
+        }}
+      />
+      {chat && !chat.can_send
+        ? <View style={[styles.pad, { paddingBottom: bottom + 12 }]}><Note>{chat.kind === 'trip' ? 'This trip is over, so the chat is closed. You can still read it.' : `You and ${chat.title} are not connected any more, so you cannot send messages.`}</Note></View>
+        : <Composer chat={id} bottom={bottom} />}
+
+      <Overlay open={!!picked} title="Message" onClose={() => setPicked(null)}>
+        {picked && <Actions m={picked} mine={picked.sender === me} organizer={chat?.trip_id ?? null} me={me} onDone={() => setPicked(null)} onReport={() => { setReport(picked); setPicked(null); }} />}
+      </Overlay>
+      <Overlay open={menu && !!chat} title={chat?.title ?? ''} onClose={() => setMenu(false)}>
+        <View>
+          <Toggle label="Mute" sub="No notifications from this chat" value={!!chat?.muted} onChange={(v) => attempt(async () => { await rpc('mute_chat', { chat: id, mute: v }); chats.refresh(); })} />
+          {chat?.person && <Row icon="user" title={`${chat.title}’s profile`} onPress={() => { setMenu(false); router.push(`/person/${chat.person}`); }} />}
+          {chat?.trip_id && <Row icon="route" title="Trip details" onPress={() => { setMenu(false); router.push(`/trip/${chat.trip_id}`); }} />}
+        </View>
+      </Overlay>
+      <Report open={!!report} who={report?.sender ?? ''} name={report?.name ?? ''} trip={chat?.trip_id} message={report?.id} onClose={() => setReport(null)} />
+      {phone.sheet}
     </KeyboardAvoidingView>
   );
 }
 
-function Bubble({ m, prev, fresh }: { m: Message; prev?: Message; fresh: boolean }) {
+/** The trip's current plan, always read from the trip itself, so it cannot go out of date. */
+function Pinned({ trip }: { trip: string }) {
   const theme = useTheme();
-  const mine = m.from === 'me';
-  const cluster = prev && prev.from === m.from && prev.kind !== 'system' && prev.kind !== 'sos';
-  if (m.kind === 'system') return <Txt v="caption" c="sub" style={styles.system}>{m.text}</Txt>;
+  const t = useTrip(trip).data;
+  if (!t) return null;
+  const open = t.status === 'upcoming' || t.status === 'active';
   return (
-    <Animated.View entering={fresh ? FadeInDown.duration(180).reduceMotion(ReduceMotion.System) : undefined} style={[styles.message, { marginTop: cluster ? 4 : 18 }]}>
-      {!mine && m.kind !== 'sos' && <View style={styles.face}>{!cluster && <Avatar name={person(m.from).name} size={34} />}</View>}
-      <View style={styles.grow}>
-      {!cluster && m.kind !== 'sos' && (
-        <Txt v="caption" c="sub" style={[styles.who, mine && styles.right]}>{mine ? m.at : `${person(m.from).name}, ${m.at}`}</Txt>
-      )}
-      {m.kind === 'text' && (
-        <View style={[styles.bubble, mine ? styles.mine : { backgroundColor: theme.dark ? theme.raised : theme.surface, borderTopLeftRadius: 6 }]}>
-          <Txt c={mine ? brand.deepNight : 'text'} style={[styles.text, mine && styles.mineText]}>{m.text}</Txt>
-        </View>
-      )}
-      {m.kind === 'location' && <LocationCard m={m} />}
-      {m.kind === 'route' && <RouteShare route={m.route} mine={mine} />}
-      {m.kind === 'sos' && <SosCard m={m} />}
-      </View>
-    </Animated.View>
-  );
-}
-
-function LocationCard({ m }: { m: Message & { kind: 'location' } }) {
-  const theme = useTheme();
-  const who = person(m.from);
-  const left = useApp((s) => Math.max(0, Math.ceil((m.until - s.t) / 60)));
-  const t = useApp((s) => Math.floor(s.t / 3) * 3);
-  const p = positionOf(who, Math.min(t, m.until));
-  return (
-    <View style={[styles.card, { backgroundColor: theme.surface, boxShadow: theme.shadow }, m.from === 'me' && styles.right]}>
-      <MiniMap camera={{ cx: p.x, cy: p.y, k: 0.12 }} route={who.route} style={styles.cardMap} dots={[{ key: 'd', point: p, node: <PersonDot who={who} crew={m.from !== 'me'} /> }]} />
-      <View style={styles.cardBody}>
-        <Txt v="small" c={left ? 'link' : 'sub'} style={styles.bold}>{left ? `Live location, ${left} min left` : 'Last shared location'}</Txt>
-        <Button small kind="tonal" icon="pin" label="View on map" onPress={() => router.push(m.from === 'me' ? '/map' : `/map?who=${m.from}`)} />
-      </View>
+    <View style={[styles.pinned, { borderColor: theme.border }]}>
+      <Press onPress={() => router.push(`/trip/${trip}`)} style={styles.page} scale={0.99} accessibilityLabel="Open the trip">
+        <Txt v="small" numberOfLines={1} style={styles.bold}>{tripWhen(t)}{t.meetup ? `, meet at ${t.meetup.label.split(',')[0]}` : ''}</Txt>
+        {!!t.plan_note && <Txt v="small" c="sub" numberOfLines={2}>{t.plan_note}</Txt>}
+      </Press>
+      {open && <CrewCallButton small trip={trip} />}
     </View>
   );
 }
 
-function RouteShare({ route, mine }: { route: RouteKey; mine: boolean }) {
+function Bubble({ m, mine, named, onPress }: { m: Line; mine: boolean; named?: boolean; onPress: () => void }) {
   const theme = useTheme();
-  const { km, min } = getRoute(route);
+  if (m.kind === 'system') return <Txt v="caption" c="sub" style={styles.day}>{m.body}</Txt>;
+  const color = mine ? brand.deepNight : theme.text;
+  const state = m.outbox ? (m.outbox.failed ? `Not sent. ${explain(new ApiError(m.outbox.failed))}` : 'Waiting to send') : clock(m.created_at);
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, boxShadow: theme.shadow }, mine && styles.right]}>
-      <MiniMap route={route} style={styles.cardMap} />
-      <View style={styles.cardBody}>
+    <View style={[styles.line, mine && styles.mine]}>
+      {named && <Txt v="caption" c="crew" style={styles.bold}>{m.name}</Txt>}
+      <Press onPress={onPress} disabled={!!m.deleted_at} scale={0.99} accessibilityHint="Shows what you can do with this message" style={[styles.bubble, { backgroundColor: mine ? '#8FDFFD' : theme.raised }]}>
+        {m.deleted_at ? <Txt v="small" c={mine ? '#33505F' : 'sub'}>Message deleted</Txt>
+          : m.kind === 'trip' && m.trip_id ? <SharedTrip id={m.trip_id} />
+            : m.kind === 'location' ? <Place m={m} color={color} />
+              : <Txt c={color} selectable={Platform.OS !== 'web'}>{m.body}</Txt>}
+      </Press>
+      <Txt v="caption" c={m.outbox?.failed ? 'alert' : 'sub'}>{state}</Txt>
+      {m.outbox?.failed && (
+        <View style={styles.tools}>
+          <Button small kind="tonal" label="Try again" onPress={() => retry(m.id)} />
+          <Button small kind="quiet" label="Discard" onPress={() => discard(m.id)} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function SharedTrip({ id }: { id: string }) {
+  const card = useTripCard(id);
+  const theme = useTheme();
+  if (!card.data) return <Txt v="small">{card.error?.code === 'not_found' ? 'A trip that is not open to you' : 'A trip'}</Txt>;
+  return <View style={[styles.card, { backgroundColor: theme.bg }]}><FoundTrip card={card.data} onPress={() => router.push(card.data!.my_state === 'approved' ? `/trip/${id}` : `/found/${id}`)} /></View>;
+}
+
+function Place({ m, color }: { m: Line; color: string }) {
+  const over = !m.place || Date.parse(m.place.expires_at) < Date.now();
+  if (over && !m.outbox) return <Txt v="small" c={color}>Shared a place. It has expired.</Txt>;
+  const { lat, lng } = m.place!;
+  const url = Platform.OS === 'ios' ? `http://maps.apple.com/?ll=${lat},${lng}&q=Shared%20place` : Platform.OS === 'android' ? `geo:${lat},${lng}?q=${lat},${lng}` : `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+  return (
+    <Press onPress={() => Linking.openURL(url)} accessibilityLabel="Open this place in a map" style={styles.place}>
+      <Icon name="pin" color={color} />
+      <View><Txt v="strong" c={color}>Where I was</Txt><Txt v="small" c={color}>Open in a map. Gone after an hour.</Txt></View>
+    </Press>
+  );
+}
+
+function Actions({ m, mine, organizer, me, onDone, onReport }: { m: Line; mine: boolean; organizer: string | null; me: string; onDone: () => void; onReport: () => void }) {
+  const trip = useTrip(organizer ?? '', !!organizer).data;
+  const may = !m.outbox && (mine || trip?.organizer === me);
+  const remove = () => { onDone(); confirm({ title: 'Delete this message?', body: 'It is removed for everyone.', yes: 'Delete message', run: () => attempt(async () => { await rpc('delete_message', { message: m.id }); announce('chat', m.conversation_id); }) }); };
+  return (
+    <View>
+      <Txt v="small" c="sub" numberOfLines={3}>{m.body || (m.kind === 'location' ? 'Shared place' : 'Shared trip')}</Txt>
+      {may && <Row icon="trash" tone="alert" title="Delete for everyone" onPress={remove} />}
+      {m.outbox && <Row icon="trash" tone="alert" title="Do not send" onPress={() => { discard(m.id); onDone(); }} />}
+      {!mine && m.sender && <Row icon="user" title={`${m.name}’s profile`} onPress={() => { onDone(); router.push(`/person/${m.sender}`); }} />}
+      {!mine && m.sender && <Row icon="shield" tone="alert" title="Report message" onPress={onReport} />}
+    </View>
+  );
+}
+
+function Composer({ chat, bottom }: { chat: string; bottom: number }) {
+  const theme = useTheme();
+  const [text, setText] = useState('');
+  const [more, setMore] = useState(false);
+  const trips = useTrips().data?.filter((t) => t.status === 'upcoming' && t.visibility === 'discoverable') ?? [];
+  const post = (args: object) => { const id = newId(); return send({ id, fn: 'send_message', args: { message_id: id, chat, ...args } }).then(() => announce('chat', chat)); };
+  const go = () => { const body = text.trim(); if (!body) return; setText(''); post({ message_kind: 'text', text_body: body }); };
+  const place = async () => {
+    setMore(false);
+    if (!(await allowLocation())) { say('Location is off for RoamR. Allow it in your settings to send your place.'); return; }
+    try {
+      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      confirm({ title: 'Send where you are?', body: 'Everyone in this chat can see this exact spot for an hour. It does not follow you.', yes: 'Send my place', run: () => post({ message_kind: 'location', lat: coords.latitude, lng: coords.longitude }) });
+    } catch { say('Your location could not be read. Try again outside.'); }
+  };
+  return (
+    <View style={[styles.composer, { borderColor: theme.border, paddingBottom: bottom + 10 }]}>
+      <IconButton icon="plus" label="Share a trip or a place" onPress={() => setMore(true)} />
+      <TextInput
+        accessibilityLabel="Message" placeholder="Message" placeholderTextColor={theme.sub} value={text} onChangeText={setText} maxLength={2000} multiline rows={1}
+        onKeyPress={(e) => { const k = e.nativeEvent as unknown as KeyboardEvent; if (Platform.OS === 'web' && k.key === 'Enter' && !k.shiftKey) { e.preventDefault(); go(); } }}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.raised }]}
+      />
+      <Press onPress={go} disabled={!text.trim()} accessibilityLabel="Send" style={[styles.send, !text.trim() && styles.faint]}><Icon name="send" color={brand.deepNight} weight={2.4} /></Press>
+      <Overlay nested open={more} title="Share" onClose={() => setMore(false)}>
         <View>
-          <Txt v="strong">{route.replace('-', ' to ')}</Txt>
-          <Txt v="caption" c="sub">{km} km, about {formatDuration(min)}</Txt>
+        <Row icon="pin" title="Where I am now" sub="One exact spot, gone after an hour" onPress={place} />
+        {trips.map((t) => <Row key={t.id} icon="route" title={t.title} sub="Share this trip. They can ask to join." onPress={() => { setMore(false); post({ message_kind: 'trip', about_trip: t.id }); }} />)}
         </View>
-        <Button small kind="tonal" icon="pin" label="View on map" onPress={() => router.push(`/map?route=${route}`)} />
-      </View>
+      </Overlay>
     </View>
   );
 }
-
-function SosCard({ m }: { m: Message & { kind: 'sos' } }) {
-  const who = person(m.from);
-  const away = useDistance(who);
-  return (
-    <View style={[styles.sos, m.resolved && { backgroundColor: '#15795A' }]}>
-      <View style={styles.sosRow}>
-        <Icon name={m.resolved ? 'check' : 'shield'} color="#fff" size={28} />
-        <View style={styles.grow}>
-          <Txt v="strong" c="#fff">{m.resolved ? `${who.name} is safe` : `${who.name} sent an SOS alert`}</Txt>
-          <Txt v="small" c="#fff">{away} away, {m.at}. Simulated alert.</Txt>
-        </View>
-      </View>
-      {!m.resolved && (
-        <Press onPress={() => router.push(`/map?who=${m.from}&sos=1`)} style={styles.sosButton}>
-          <Txt v="strong" c={brand.deepNight}>View location</Txt>
-        </Press>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  grow: { flex: 1 },
+  pad: { paddingHorizontal: 20 },
   bold: { fontWeight: '700' },
-  message: { flexDirection: 'row' },
-  face: { width: 42 },
-  missing: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
-  centered: { textAlign: 'center' },
-  members: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: 1 },
-  list: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 20 },
-  system: { textAlign: 'center', marginTop: 16 },
-  who: { marginBottom: 4, marginHorizontal: 6 },
-  right: { alignSelf: 'flex-end' },
-  bubble: { alignSelf: 'flex-start', maxWidth: '88%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
-  mine: { alignSelf: 'flex-end', backgroundColor: brand.roamrBlue, borderTopRightRadius: 6 },
-  text: { lineHeight: 22 },
-  mineText: { fontWeight: '500' },
-  card: { width: '100%', maxWidth: 290, borderRadius: 18, overflow: 'hidden', alignSelf: 'flex-start' },
-  cardMap: { height: 140 },
-  cardBody: { padding: 14, gap: 12 },
-  sosButton: { height: 46, borderRadius: 100, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  sos: { backgroundColor: fill.sos, borderRadius: 18, padding: 16, gap: 14 },
-  sosRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  typing: { marginTop: 14, marginLeft: 48 },
-  inputBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 10, borderTopWidth: 1 },
-  tool: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minWidth: 0, height: 48, borderRadius: 24, paddingHorizontal: 18, fontSize: 16 },
-  send: { width: 48, height: 48, borderRadius: 24, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
-  share: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  tools: { flexDirection: 'row', gap: 4 },
+  pinned: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: 20, paddingVertical: 10 },
+  list: { paddingHorizontal: 16, paddingVertical: 14, gap: 8, flexGrow: 1 },
+  flip: { paddingHorizontal: 4, transform: [{ scaleY: -1 }] },
+  item: { gap: 8 },
+  day: { textAlign: 'center', paddingVertical: 6 },
+  line: { alignSelf: 'flex-start', maxWidth: '82%', gap: 2 },
+  mine: { alignSelf: 'flex-end', alignItems: 'flex-end' },
+  bubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  card: { borderRadius: 12, paddingHorizontal: 12, minWidth: 220 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, borderTopWidth: 1, paddingHorizontal: 10, paddingTop: 10 },
+  input: { flex: 1, minHeight: 44, maxHeight: 130, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, fontSize: 16 },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: brand.roamrBlue, alignItems: 'center', justifyContent: 'center' },
+  faint: { opacity: 0.4 },
 });

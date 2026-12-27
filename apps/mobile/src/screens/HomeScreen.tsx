@@ -1,156 +1,139 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GroupRow, TravelerRow } from '@/components/Cards';
-import { DemoTag } from '@/components/Demo';
-import { MeDot, TinyDot } from '@/components/Dots';
-import { TextAction } from '@/components/Header';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button } from '@/components/Button';
+import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
-import { MiniMap } from '@/components/MiniMap';
 import { Press } from '@/components/Press';
-import { HighwaySign, RoadStrip } from '@/components/Road';
-import { Roamy } from '@/components/Roamy';
-import { Scrim } from '@/components/Scrim';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
-import { brand, fill } from '@/constants/colors';
-import { FRIENDS, ME, person, positionOf, TRAVELERS } from '@/data/people';
 import { useTheme } from '@/hooks/useTheme';
-import { distance } from '@/lib/geo';
-import { LIVE_GROUP, useApp } from '@/store/useApp';
+import { count, duration, km } from '@/lib/format';
+import { between, remaining } from '@/lib/geo';
+import { useLocation } from '@/lib/location';
+import { useCrewLive, useMembers, useNotices, useTrips, type SavedTrip } from '@/lib/queries';
+import { useMe } from '@/store/session';
+import { AvatarStack } from '@/parts/Avatar';
+import { CrewCallButton } from '@/parts/CrewCall';
+import { Empty, Header, IconButton, Saved, Screen, Section, Status } from '@/parts/Screen';
+import { TripRow, TripSign } from '@/parts/TripBits';
 
-const nearby = [...TRAVELERS].sort((a, b) => distance(positionOf(a, 0), positionOf(ME, 0)) - distance(positionOf(b, 0), positionOf(ME, 0)));
+const open = (t: SavedTrip) => router.push(t.refused ? `/trip/${t.id}/edit` : `/trip/${t.id}`);
 
 export function HomeScreen() {
   const theme = useTheme();
-  const { top } = useSafeAreaInsets();
-  const groups = useApp((s) => s.groups);
-  const incoming = useApp((s) => s.incoming);
-  const [alerts, setAlerts] = useState(false);
-  const active = groups.filter((g) => !g.past);
-  const within = useApp((s) => TRAVELERS.filter((p) => distance(positionOf(p, s.t), positionOf(ME, s.t)) <= 500).length);
-
-  const saved = useApp((s) => s.routes.length);
+  const trips = useTrips();
+  const news = useNotices().data?.filter((n) => !n.read_at).length ?? 0;
+  const [joining, setJoining] = useState(false);
+  const by = (s: string) => trips.data?.filter((t) => t.status === s) ?? [];
+  const active = by('active');
+  const upcoming = by('upcoming');
+  const drafts = by('draft').sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const past = by('completed').length;
 
   return (
-    <View style={[styles.page, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <TripMap top={top} />
-        <Scrim color={theme.bg} height={top + 170} />
-        <View pointerEvents="box-none" style={[styles.head, { paddingTop: top + 10 }]}>
-          <View style={styles.header}>
-            <Txt v="title" role="heading">Hi, {ME.name}</Txt>
-            <DemoTag />
-            <View style={styles.grow} />
-            <Press onPress={() => setAlerts(true)} accessibilityLabel="Notifications" style={[styles.bell, { backgroundColor: theme.surface, boxShadow: theme.shadow }]}>
-              <Icon name="bell" color={theme.text} size={24} />
-              <View style={[styles.badge, { borderColor: theme.surface }]} />
-            </Press>
-          </View>
-          <Press onPress={() => router.push('/map?search=1')} scale={0.99} style={[styles.search, { backgroundColor: theme.surface, boxShadow: theme.shadow }]}>
-            <Icon name="search" color={theme.sub} />
-            <Txt c="sub">Search places or people</Txt>
-          </Press>
-        </View>
-        <HighwaySign />
+    <Screen
+      onRefresh={trips.refresh}
+      header={<Header title="Trips" right={<IconButton icon="bell" label="Notifications" badge={news} onPress={() => router.push('/notifications')} />} />}
+    >
+      <Saved of={trips} />
+      <Status of={trips} />
+      {active.map((t) => <ActiveTrip key={t.id} trip={t} />)}
 
-        <View style={styles.section}>
-          <View style={styles.grow}>
-            <Txt v="heading" role="heading">On the road with you</Txt>
-            <Txt v="small" c="sub">{within} travelers within 5 km</Txt>
-          </View>
-          <TextAction label="See map" onPress={() => router.push('/map')} />
+      <View style={styles.actions}>
+        <Button icon="plus" label="Plan a trip" onPress={() => router.push('/trip/new')} />
+        <View style={styles.pair}>
+          <Button kind="tonal" label="Find a trip" short="Find" onPress={() => router.navigate('/find')} style={styles.grow} />
+          <Button kind="tonal" label="Join by link" short="Use a link" onPress={() => setJoining(true)} style={styles.grow} />
         </View>
-        <RoadStrip />
+      </View>
 
-        <View style={styles.section}>
-          <Txt v="heading" role="heading" style={styles.grow}>Your groups</Txt>
-          <TextAction label="New group" onPress={() => router.navigate('/groups?create=1')} />
-        </View>
-        <View style={[styles.card, { backgroundColor: theme.surface, boxShadow: theme.shadow }]}>
-          {active.length ? (
-            active.map((g, i) => (
-              <View key={g.id} style={i > 0 && { borderTopWidth: 1, borderColor: theme.border }}><GroupRow group={g} /></View>
-            ))
-          ) : (
-            <View style={styles.empty}><Roamy mood="sad" size={96} /><Txt c="sub">No groups yet</Txt></View>
-          )}
-        </View>
-
-        <Press onPress={() => router.push('/routes')} scale={0.99} style={styles.link}>
-          <View style={[styles.linkIcon, { backgroundColor: theme.raised }]}><Icon name="route" size={24} color={theme.text} /></View>
-          <View style={styles.grow}>
-            <Txt v="strong">Plan a route</Txt>
-            <Txt v="small" c="sub">Or open one of your {saved} saved routes</Txt>
-          </View>
-          <Icon name="right" size={20} color={theme.sub} />
+      {!!upcoming.length && <Section title="Upcoming">{upcoming.map((t) => <Upcoming key={t.id} trip={t} />)}</Section>}
+      {!!drafts.length && <Section title="Still planning">{drafts.map((t) => <TripRow key={t.id} trip={t} onPress={() => (t.refused ? open(t) : router.push(`/trip/${t.id}/edit`))} />)}</Section>}
+      {trips.data && !active.length && !upcoming.length && !drafts.length && (
+        <Empty title="No trips yet" body="Plan one and invite your crew, or find one that is already going your way." />
+      )}
+      {!!past && (
+        <Press onPress={() => router.push('/history')} style={[styles.past, { borderColor: theme.border }]}>
+          <Txt v="strong" style={styles.grow}>Past trips</Txt><Txt c="sub">{past}</Txt><Icon name="right" size={18} color={theme.sub} />
         </Press>
-      </ScrollView>
+      )}
+      <JoinSheet open={joining} onClose={() => setJoining(false)} />
+    </Screen>
+  );
+}
 
-      <Sheet open={alerts} title="Notifications" onClose={() => setAlerts(false)}>
-        {incoming !== 'waiting' && (
-          <Note title="Aman sent an SOS alert" body="Simulated. See where Aman is" onPress={() => router.push('/map?who=aman&sos=1')} />
-        )}
-        <Note title="Priya shared a route" body="Mumbai to Lonavala, in Lonavala Weekend" onPress={() => router.push(`/chat/${LIVE_GROUP}`)} />
-        <Note title="Mia went offline" body="Last seen near Panvel, 18 min ago" onPress={() => router.push('/map?who=mia')} />
-        <Txt v="strong">New travelers on your road</Txt>
-        {nearby.slice(0, 2).map((p) => <TravelerRow key={p.id} who={person(p.id)} onPress={() => router.push(`/map?who=${p.id}`)} />)}
-      </Sheet>
+function Upcoming({ trip }: { trip: SavedTrip }) {
+  const me = useMe();
+  const members = useMembers(trip.id, !trip.waiting || trip.version > 0).data;
+  const mine = members?.find((m) => m.user_id === me);
+  const asking = members?.filter((m) => m.state === 'requested').length ?? 0;
+  const going = members?.filter((m) => m.state === 'approved' && m.rsvp === 'going').length ?? 0;
+  const due = !!trip.departs_at && Date.parse(trip.departs_at) - Date.now() < 36e5 && trip.organizer === me;
+  const note = asking ? `${count(asking, 'person wants', 'people want')} to join` : mine && !mine.rsvp ? 'Say if you are going' : due ? 'Ready to start' : going ? `${going} going` : undefined;
+  return <TripRow trip={trip} onPress={() => open(trip)} note={note} />;
+}
+
+function ActiveTrip({ trip }: { trip: SavedTrip }) {
+  const theme = useTheme();
+  const me = useMe();
+  const crew = useCrewLive(trip.id).data ?? [];
+  const here = useLocation((s) => s.here);
+  // What is left is only claimed when this phone knows where it is.
+  const left = here && trip.route ? remaining(trip.route, here) : null;
+  const next = here ? trip.stops.find((s) => trip.route && (remaining(trip.route, s)?.share ?? 0) < (left?.share ?? 0) && between(s, here) > 300) : trip.stops[0];
+  const sharing = crew.filter((c) => c.state === 'live' || c.state === 'stale').length;
+  const arrived = crew.filter((c) => c.arrived_at).length;
+  const total = trip.route;
+  const line = left ? `${duration(left.duration_s)} to go, without traffic` : total ? `About ${duration(total.duration_s)} in all, without traffic` : 'Travel time not available';
+  const far = left?.distance_m ?? total?.distance_m;
+  const [value, unit] = far ? km(far).split(' ') : [];
+  return (
+    <View style={styles.active}>
+      <TripSign
+        to={trip.destination?.area || trip.title} line={line} value={value} unit={unit} label={`${trip.title}. ${line}. Open the trip`} onPress={() => open(trip)}
+        exits={next ? [{ name: `Next stop: ${next.area || next.label}`, far: here ? km(between(here, next)) : '' }] : []}
+      />
+      <View style={styles.pair}>
+        <AvatarStack people={crew.map((c) => ({ name: c.name, me: c.user_id === me }))} />
+        <Txt v="small" c="sub" style={styles.grow}>
+          {arrived ? `${arrived} of ${crew.length} arrived` : sharing ? `${sharing} of ${crew.length} sharing their location` : 'Nobody is sharing their location'}
+        </Txt>
+      </View>
+      <View style={styles.pair}>
+        <Button icon="map" label="Live map" short="Map" onPress={() => router.push(`/trip/${trip.id}/map`)} style={styles.grow} />
+        <CrewCallButton trip={trip.id} style={styles.grow} />
+      </View>
+      <View style={[styles.rule, { backgroundColor: theme.border }]} />
     </View>
   );
 }
 
-/** Live preview of the current trip. */
-function TripMap({ top }: { top: number }) {
-  // Refresh every five seconds; the full map is where movement is smooth.
-  const t = useApp((s) => Math.floor(s.t / 5) * 5);
-  const { camera, dots } = useMemo(() => {
-    const me = positionOf(ME, t);
-    const k = 0.17;
-    return {
-      // Centre the trip in the part of the map between the search field and the sign.
-      camera: { cx: me.x, cy: me.y - (44 + top / 2) / k, k },
-      dots: [
-        ...TRAVELERS.map((p) => ({ key: p.id, point: positionOf(p, t), node: <TinyDot size={13} color={fill.traveler} /> })),
-        ...FRIENDS.map((p) => ({ key: p.id, point: positionOf(p, t), node: <TinyDot size={16} color={p.offline ? fill.offline : fill.crew} /> })),
-        { key: 'me', point: me, node: <MeDot /> },
-      ],
-    };
-  }, [t, top]);
+function JoinSheet({ open: shown, onClose }: { open: boolean; onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [wrong, setWrong] = useState(false);
+  useEffect(() => { if (shown) { setText(''); setWrong(false); } }, [shown]);
+  const go = () => {
+    const token = text.trim().match(/(?:\/join\/)?([A-Za-z0-9_-]{16,})\/?$/)?.[1];
+    if (!token) { setWrong(true); return; }
+    onClose();
+    router.push(`/join/${token}`);
+  };
   return (
-    <Press onPress={() => router.push('/map')} accessibilityLabel="Open the live map" scale={1}>
-      <MiniMap detailed camera={camera} route={ME.route} dots={dots} style={{ height: top + 370 }} />
-    </Press>
-  );
-}
-
-function Note({ title, body, onPress }: { title: string; body: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Press onPress={onPress} scale={0.99} style={styles.note}>
-      <View style={styles.grow}>
-        <Txt v="strong">{title}</Txt>
-        <Txt v="small" c="sub">{body}</Txt>
-      </View>
-      <Icon name="right" size={18} color={theme.sub} />
-    </Press>
+    <Overlay open={shown} title="Join with a link" onClose={onClose}>
+      <Txt c="sub">Paste the invite someone sent you. You will see the trip before you join.</Txt>
+      <Field label="Invite link" value={text} onChangeText={(v) => { setText(v); setWrong(false); }} autoCapitalize="none" autoCorrect={false} autoFocus onSubmitEditing={go} />
+      {wrong && <Txt v="small" c="alert" role="alert">That is not a RoamR invite link. Copy the whole link and paste it again.</Txt>}
+      <Button label="See the trip" onPress={go} />
+    </Overlay>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
   grow: { flex: 1 },
-  body: { paddingBottom: 36 },
-  head: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bell: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 10, right: 11, width: 13, height: 13, borderRadius: 7, borderWidth: 2, backgroundColor: brand.trailOrange },
-  search: { height: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  section: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginTop: 28, marginBottom: 12 },
-  card: { marginHorizontal: 16, borderRadius: 18, paddingHorizontal: 16 },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 20 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, minHeight: 64, marginTop: 20 },
-  linkIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  note: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  actions: { gap: 10 },
+  pair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  active: { gap: 14 },
+  rule: { height: 1, marginTop: 6 },
+  past: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, minHeight: 60 },
 });

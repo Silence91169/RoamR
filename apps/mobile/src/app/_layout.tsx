@@ -1,59 +1,77 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Overlays } from '@/components/Overlays';
 import { brand } from '@/constants/colors';
 import { useTheme } from '@/hooks/useTheme';
-import { useApp } from '@/store/useApp';
+import '@/lib/network';
+import { followTaps, pushState } from '@/lib/push';
+import { readShares } from '@/lib/location';
+import { CallBar, Incoming } from '@/parts/CallLayer';
+import { Confirm } from '@/parts/Confirm';
+import { Toast } from '@/parts/Toast';
+import { ProfileEditScreen } from '@/screens/ProfileEditScreen';
+import { setNext, startSession, takeNext, useSession } from '@/store/session';
 
-const night = { backgroundColor: brand.deepNight };
+/** Pages that work without an account. */
+const open = ['welcome', 'sign-in', 'join', 'index', '+not-found'];
+startSession();
 
 export default function RootLayout() {
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
-  const tick = useApp((s) => s.tick);
-  // Screens render straight away; the splash covers the moment before the fonts arrive.
+  const { state, profile } = useSession();
+  const first = (useSegments()[0] ?? 'index') as string;
+  const path = usePathname();
   useFonts({
     'Overpass-Bold': require('../../assets/fonts/Overpass-Bold.ttf'),
     'Overpass-ExtraBold': require('../../assets/fonts/Overpass-ExtraBold.ttf'),
   });
-  useEffect(() => {
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [tick]);
-
-  // Navigators paint this behind every screen. Left at its default it flashes white between dark ones.
   const nav = useMemo(() => {
     const base = theme.dark ? DarkTheme : DefaultTheme;
     return { ...base, colors: { ...base.colors, background: theme.bg, card: theme.surface, text: theme.text, border: theme.border, primary: theme.link } };
   }, [theme]);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
-  }, [theme]);
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light'; }, [theme]);
 
-  // On a computer the app sits in a phone-sized frame.
-  const framed = width > 600;
+  const named = !!profile?.display_name;
+  const isOpen = open.includes(first);
+  useEffect(() => {
+    // A link opened while signed out waits until there is an account to open it with.
+    if (state === 'out' && !isOpen) { setNext(path === '/home' ? null : path).then(() => router.replace('/welcome')); }
+    if (state === 'in' && named && (first === 'welcome' || first === 'sign-in' || first === 'index')) router.replace((takeNext() ?? '/home') as '/');
+  }, [state, named, isOpen, first, path]);
+  useEffect(() => {
+    if (state !== 'in' || !named) return;
+    readShares();
+    // Refreshes this phone's address if notifications are already allowed. Never asks.
+    pushState();
+    return followTaps();
+  }, [state, named]);
+
+  const waiting = state === 'loading' || (state === 'in' && !profile) || (state === 'out' && !isOpen);
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ThemeProvider value={nav}>
-          <View style={[styles.stage, framed && styles.desk]}>
-            <View style={[styles.app, { backgroundColor: theme.bg }, framed && [styles.phone, { height: Math.min(860, height - 32) }]]}>
-              <StatusBar style={theme.dark ? 'light' : 'dark'} />
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
-                <Stack.Screen name="index" options={{ animation: 'none', contentStyle: night }} />
-                <Stack.Screen name="onboarding" options={{ animation: 'fade', contentStyle: night }} />
-                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-                <Stack.Screen name="map" options={{ contentStyle: night }} />
-                <Stack.Screen name="sos" options={{ animation: 'fade', gestureEnabled: false, contentStyle: night }} />
-              </Stack>
-              <Overlays />
+          <StatusBar style={theme.dark ? 'light' : 'dark'} />
+          <View style={[styles.stage, { backgroundColor: theme.dark ? '#0A121A' : '#DCE8F1' }]}>
+            <View style={[styles.app, { backgroundColor: waiting ? brand.deepNight : theme.bg }]}>
+              {state === 'in' && profile && !named && first !== 'join' ? <ProfileEditScreen first /> : !waiting && (
+                <>
+                  <CallBar />
+                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+                    <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                    <Stack.Screen name="call/index" options={{ animation: 'slide_from_bottom' }} />
+                    <Stack.Screen name="practice-sos" options={{ animation: 'fade' }} />
+                  </Stack>
+                  {state === 'in' && <Incoming />}
+                </>
+              )}
+              <Confirm />
+              <Toast />
             </View>
           </View>
         </ThemeProvider>
@@ -64,8 +82,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  stage: { flex: 1 },
-  desk: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#070D13' },
-  app: { flex: 1, overflow: 'hidden' },
-  phone: { flex: 0, flexGrow: 0, flexBasis: 'auto', width: 400, borderRadius: 40, borderWidth: 1, borderColor: '#2C3C50' },
+  stage: { flex: 1, alignItems: 'center' },
+  // Lines stay short enough to read on a wide window.
+  app: { flex: 1, width: '100%', maxWidth: 640, overflow: 'hidden' },
 });
