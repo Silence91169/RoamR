@@ -15,7 +15,7 @@ export default function Home() {
       <main id="main">
         <Journey>
           <header className="flex items-center gap-2">
-            <Image src="/assets/logo.webp" alt="" width={31} height={36} className="h-9 w-auto" />
+            <Image src="/assets/logo.svg" alt="" width={32} height={36} className="h-9 w-auto" />
             <span className="text-2xl font-semibold">Roamr</span>
           </header>
           <div className="py-12 lg:my-auto lg:py-0">
