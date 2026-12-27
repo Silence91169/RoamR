@@ -23,10 +23,11 @@ export function Sheet({ open, title, onClose, footer, children }: { open: boolea
         <Animated.View
           entering={SlideInDown.duration(300).easing(CURVE).reduceMotion(ReduceMotion.System)}
           exiting={SlideOutDown.duration(200)}
-          style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, 16) }]}
+          style={[styles.sheet, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, 28) }]}
         >
+          <View style={[styles.handle, { backgroundColor: theme.border }]} />
           <View style={styles.head}>
-            <Txt v="heading">{title}</Txt>
+            <Txt v="heading" role="heading">{title}</Txt>
             <Press onPress={onClose} accessibilityLabel="Close" style={styles.close}>
               <Icon name="close" color={theme.sub} />
             </Press>
@@ -45,7 +46,8 @@ const styles = StyleSheet.create({
   host: { ...StyleSheet.absoluteFill, zIndex: 50 },
   scrim: { flex: 1, backgroundColor: 'rgba(5,10,15,0.6)' },
   wrap: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12 },
+  sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10 },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 8 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20, gap: 16 },

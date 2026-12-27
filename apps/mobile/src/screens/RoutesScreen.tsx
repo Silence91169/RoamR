@@ -30,8 +30,7 @@ export function RoutesScreen() {
 
   return (
     <View style={[styles.page, { backgroundColor: theme.bg }]}>
-      <Header back title="Routes" />
-      <View style={styles.cta}><Button label="Plan a route" onPress={() => setPlanning(true)} /></View>
+      <Header back title="Routes" right={<Button small icon="plus" label="Plan a route" short="Plan" onPress={() => setPlanning(true)} />} />
       <View role="tablist" style={[styles.tabs, { borderColor: theme.border }]}>
         {tabs.map((t) => (
           <Press key={t.key} role="tab" aria-selected={tab === t.key} scale={1} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && { borderBottomColor: theme.link }]}>
@@ -39,7 +38,7 @@ export function RoutesScreen() {
           </Press>
         ))}
       </View>
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {shown.map((r) => <RouteRow key={r.id} item={r} />)}
         {!shown.length && (
           <View style={styles.empty}>
@@ -109,18 +108,17 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 const styles = StyleSheet.create({
   page: { flex: 1 },
   bold: { fontWeight: '600' },
-  cta: { paddingHorizontal: 20, paddingTop: 4 },
-  tabs: { flexDirection: 'row', paddingHorizontal: 20, gap: 22, borderBottomWidth: 1, marginTop: 10 },
-  tab: { height: 46, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabs: { flexDirection: 'row', paddingHorizontal: 20, gap: 22, borderBottomWidth: 1 },
+  tab: { height: 46, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
   list: { paddingHorizontal: 20, paddingBottom: 24 },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 48 },
-  stops: { borderRadius: 12, padding: 14, gap: 12 },
+  stops: { borderRadius: 14, padding: 14, gap: 12 },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   from: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, marginHorizontal: 3 },
   label: { width: 44 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, justifyContent: 'center', borderRadius: 100, borderWidth: 1.5, paddingHorizontal: 16 },
-  preview: { height: 170, borderRadius: 6, backgroundColor: brand.deepNight },
+  preview: { height: 170, borderRadius: 14, backgroundColor: brand.deepNight },
   total: { marginTop: 10 },
   shareBox: { gap: 8 },
 });

@@ -30,9 +30,9 @@ const initial = () => ({
   connected: [] as string[],
   groups: [
     { id: LIVE_GROUP, name: 'Lonavala Weekend', members: ['priya', 'leo', 'aman', 'mia'], live: true, last: 'Active now' },
-    { id: 'goa', name: 'Goa Bikepackers', members: ['aanya', 'karan', 'mira', 'priya', 'dev'], live: false, last: '3 hours ago' },
-    { id: 'himalaya', name: "Himalayan Trek '26", members: ['dev', 'sana', 'leo'], live: false, last: 'Yesterday', past: true },
-    { id: 'hampi', name: 'Hampi Boulders', members: ['tara', 'neel'], live: false, last: 'In October', past: true },
+    { id: 'goa', name: 'Goa Bikepackers', members: ['aanya', 'karan', 'mira', 'priya', 'dev'], live: false, last: 'Yesterday' },
+    { id: 'himalaya', name: "Himalayan Trek '26", members: ['dev', 'sana', 'leo'], live: false, last: 'June', past: true },
+    { id: 'hampi', name: 'Hampi Boulders', members: ['tara', 'neel'], live: false, last: 'October', past: true },
   ] as Group[],
   messages: {
     [LIVE_GROUP]: [
@@ -69,6 +69,8 @@ const initial = () => ({
   /** Aman's scripted alert: waiting, showing its banner, or seen. */
   incoming: 'waiting' as 'waiting' | 'showing' | 'seen',
   toast: null as Toast | null,
+  /** Whether the note about what the demo simulates is open. */
+  about: false,
 });
 
 type State = ReturnType<typeof initial> & {
@@ -84,6 +86,7 @@ type State = ReturnType<typeof initial> & {
   removeContact: (id: string) => void;
   toggle: (key: 'sharing' | 'visible' | 'notifications') => void;
   setSos: (on: boolean) => void;
+  setAbout: (on: boolean) => void;
   dismissIncoming: () => void;
   say: (text: string, action?: Toast['action']) => void;
   clearToast: (id: number) => void;
@@ -184,6 +187,7 @@ export const useApp = create<State>()((set, get) => {
     removeContact: (id) => set((s) => ({ contacts: s.contacts.filter((c) => c.id !== id) })),
     toggle: (key) => set((s) => ({ settings: { ...s.settings, [key]: !s.settings[key] } })),
     setSos: (sos) => set({ sos }),
+    setAbout: (about) => set({ about }),
     dismissIncoming: () => set({ incoming: 'seen' }),
     say: (text, action) => {
       const id = ++seq;

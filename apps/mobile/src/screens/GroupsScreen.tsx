@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { GroupRow } from '@/components/Cards';
+import { GroupRow, LiveGroupCard } from '@/components/Cards';
 import { Field } from '@/components/Field';
-import { Header, TextAction } from '@/components/Header';
+import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
 import { Roamy } from '@/components/Roamy';
@@ -23,10 +23,14 @@ export function GroupsScreen() {
   const { create } = useLocalSearchParams<{ create?: string }>();
   const { groups, connected, createGroup, say } = useApp();
   const [open, setOpen] = useState(false);
-  const [showPast, setShowPast] = useState(false);
+  const [showPast, setShowPast] = useState(true);
   const [name, setName] = useState('');
   const [invited, setInvited] = useState<string[]>([]);
   const active = groups.filter((g) => !g.past);
+  const live = active.filter((g) => g.live);
+  const planned = active.filter((g) => !g.live);
+  const card = [styles.card, { backgroundColor: theme.surface, boxShadow: theme.shadow }];
+  const line = { borderTopWidth: 1, borderColor: theme.border };
   const past = groups.filter((g) => g.past);
   const contacts = [...FRIENDS, ...TRAVELERS.filter((p) => connected.includes(p.id))];
 
@@ -47,7 +51,7 @@ export function GroupsScreen() {
 
   return (
     <View style={[styles.page, { backgroundColor: theme.bg }]}>
-      <Header title="Groups" right={<TextAction label="New group" onPress={() => setOpen(true)} />} />
+      <Header title="Groups" demo right={<Button small icon="plus" label="New group" short="New" onPress={() => setOpen(true)} />} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {active.length === 0 && (
           <View style={styles.empty}>
@@ -56,26 +60,33 @@ export function GroupsScreen() {
             <Txt c="sub">Create one or ask a friend for an invite code</Txt>
           </View>
         )}
-        {active.map((g) => <GroupRow key={g.id} group={g} />)}
-        <Press onPress={() => setShowPast(!showPast)} aria-expanded={showPast} scale={0.99} style={styles.past}>
-          <Txt v="strong" c="sub" style={styles.grow}>Past groups ({past.length})</Txt>
-          <Icon name={showPast ? 'up' : 'down'} size={18} color={theme.sub} />
-        </Press>
-        {showPast && past.map((g) => <GroupRow key={g.id} group={g} />)}
+        {live.map((g) => <LiveGroupCard key={g.id} group={g} />)}
+        {planned.length > 0 && (
+          <View>
+            <Txt v="heading" role="heading" style={styles.title}>Planning</Txt>
+            <View style={card}>{planned.map((g, i) => <View key={g.id} style={i > 0 && line}><GroupRow group={g} /></View>)}</View>
+          </View>
+        )}
+        <View>
+          <Press onPress={() => setShowPast(!showPast)} aria-expanded={showPast} scale={0.99} style={styles.past}>
+            <Txt v="heading" style={styles.grow}>Past groups ({past.length})</Txt>
+            <Icon name={showPast ? 'up' : 'down'} color={theme.sub} />
+          </Press>
+          {showPast && <View style={card}>{past.map((g, i) => <View key={g.id} style={i > 0 && line}><GroupRow group={g} /></View>)}</View>}
+        </View>
       </ScrollView>
-      <View style={styles.cta}><Button label="Create group" onPress={() => setOpen(true)} /></View>
 
       <Sheet open={open} title="New group" onClose={() => setOpen(false)} footer={<Button label="Create group" disabled={!name.trim()} onPress={submit} />}>
         <Field label="Group name" value={name} onChangeText={setName} placeholder="Sunrise at Rajmachi" autoFocus maxLength={30} />
         <View>
-          <Txt v="small" c="sub">Invite friends</Txt>
+          <Txt v="small" style={styles.bold}>Invite friends</Txt>
           {contacts.map((p) => {
             const on = invited.includes(p.id);
             return (
               <View key={p.id} style={styles.contact}>
                 <Avatar name={p.name} />
                 <Txt v="strong" style={styles.grow}>{person(p.id).name}</Txt>
-                <Button small kind={on ? 'quiet' : 'outline'} label={on ? 'Invited' : 'Invite'} onPress={() => setInvited(on ? invited.filter((i) => i !== p.id) : [...invited, p.id])} />
+                <Button small kind={on ? 'quiet' : 'tonal'} icon={on ? 'check' : undefined} label={on ? 'Invited' : 'Invite'} onPress={() => setInvited(on ? invited.filter((i) => i !== p.id) : [...invited, p.id])} />
               </View>
             );
           })}
@@ -101,10 +112,12 @@ export function GroupsScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   grow: { flex: 1 },
-  body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 100 },
-  past: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: 8 },
+  bold: { fontWeight: '600' },
+  body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40, gap: 24 },
+  title: { paddingHorizontal: 4, marginBottom: 10 },
+  card: { borderRadius: 18, paddingHorizontal: 16 },
+  past: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 4, marginBottom: 4 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40 },
-  cta: { position: 'absolute', left: 20, right: 20, bottom: 16 },
   contact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
-  code: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, padding: 16 },
+  code: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, padding: 16 },
 });

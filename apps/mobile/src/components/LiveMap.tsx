@@ -14,6 +14,9 @@ const EASE = Easing.bezier(0.77, 0, 0.175, 1);
 const OVER_X = 2.2;
 const OVER_Y = 1.7;
 
+/** The whole region, shown under the detailed window while the camera zooms out so no bare edge appears. */
+const BASE = { x: -world.w * 0.5, y: -world.h * 0.5, w: world.w * 2, h: world.h * 2, k: 0.05 };
+
 export type LiveMapHandle = {
   flyTo: (p: Point, k?: number) => void;
   fitTo: (points: Point[], pad?: number) => void;
@@ -28,6 +31,8 @@ type Props = {
   /** When set, the camera keeps this point centred until the user pans. */
   follow?: Point;
   onUserMove?: () => void;
+  /** Called with the new scale once a zoom settles. */
+  onScale?: (k: number) => void;
 };
 
 type View3 = { cx: SharedValue<number>; cy: SharedValue<number>; k: SharedValue<number>; vw: SharedValue<number>; vh: SharedValue<number> };
@@ -37,10 +42,11 @@ const clamp = (v: number, lo: number, hi: number) => {
   return Math.min(hi, Math.max(lo, v));
 };
 
-export function LiveMap({ ref, initial, markers, route, follow, onUserMove }: Props) {
+export function LiveMap({ ref, initial, markers, route, follow, onUserMove, onScale }: Props) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   // The camera the vector layer was last drawn for.
   const [drawn, setDrawn] = useState(initial);
+  const [zoomingOut, setZoomingOut] = useState(false);
   const cx = useSharedValue(initial.cx);
   const cy = useSharedValue(initial.cy);
   const k = useSharedValue(initial.k);
@@ -49,6 +55,12 @@ export function LiveMap({ ref, initial, markers, route, follow, onUserMove }: Pr
   const view: View3 = { cx, cy, k, vw, vh };
 
   const redraw = useCallback((x: number, y: number, z: number) => setDrawn({ cx: x, cy: y, k: z }), []);
+  const settle = useCallback((x: number, y: number, z: number, done?: boolean) => {
+    setZoomingOut(false);
+    if (done) redraw(x, y, z);
+  }, [redraw]);
+
+  useEffect(() => onScale?.(drawn.k), [drawn.k, onScale]);
 
   // Redraw only when the view is about to leave the drawn area or the zoom has drifted.
   useAnimatedReaction(
@@ -67,13 +79,14 @@ export function LiveMap({ ref, initial, markers, route, follow, onUserMove }: Pr
   const move = useCallback(
     (to: Camera, ms: number, easing = EASE) => {
       const cfg = { duration: ms, easing };
+      if (to.k < k.get() * 0.7) setZoomingOut(true);
       cx.set(withTiming(to.cx, cfg));
       cy.set(withTiming(to.cy, cfg));
       k.set(withTiming(to.k, cfg, (done) => {
-        if (done) scheduleOnRN(redraw, to.cx, to.cy, to.k);
+        scheduleOnRN(settle, to.cx, to.cy, to.k, done);
       }));
     },
-    [cx, cy, k, redraw],
+    [cx, cy, k, settle],
   );
 
   useImperativeHandle(ref, () => ({
@@ -172,6 +185,9 @@ export function LiveMap({ ref, initial, markers, route, follow, onUserMove }: Pr
         <View ref={surface} collapsable={false} style={styles.surface}>
           {size.w > 0 && (
             <Animated.View style={[styles.origin, world2screen]}>
+              {zoomingOut && <View style={[styles.origin, { left: BASE.x, top: BASE.y, width: BASE.w * BASE.k, height: BASE.h * BASE.k, transform: [{ scale: 1 / BASE.k }] }]}>
+                <MapCanvas win={BASE} dark lite forest ends={false} route={route} />
+              </View>}
               <View style={[styles.origin, { left: win.x, top: win.y, width: win.w * win.k, height: win.h * win.k, transform: [{ scale: 1 / win.k }] }]}>
                 <MapCanvas win={win} dark route={route} />
               </View>

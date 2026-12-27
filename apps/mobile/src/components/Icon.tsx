@@ -22,14 +22,24 @@ const paths = {
   shield: 'M12 21.5c5-2 8-5.5 8-10.5V5.5L12 2.5 4 5.5V11c0 5 3 8.5 8 10.5',
   expand: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  car: 'M4 17v-4l2-5.6A2 2 0 0 1 7.900 6h8.200A2 2 0 0 1 18 7.400l2 5.600v4zM4.500 12.500h15M6.500 17v2.500M17.500 17v2.500M7.500 14.900h.01M16.500 14.900h.01',
+  cycle: 'M6 19a3.700 3.700 0 1 0 0-7.400A3.700 3.700 0 0 0 6 19M18 19a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400M6 15.300l3.500-6.800H15l3 6.800M9.500 8.500l2.800 6.800L15 8.500M8 6.500h3M15 8.500 14 5.500h2.500',
+  moto: 'M5.500 19a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400M18.500 19a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400M5.500 15.800 8 11.500h7.500l-3 4.300H8.700M18.500 15.800 15 6.500h2.500M4 9.500h3.500l2 2',
+  foot: 'M13.500 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3M8.500 21.500l2.800-6.300 3 2.600v3.700M11.300 15.200l1.200-6.700-3.700 2-.8 3.300M12.500 8.500l2.500 3.300 3 1',
+  chat: 'M12 19.500c5 0 9-3.300 9-7.500s-4-7.500-9-7.500S3 7.800 3 12c0 1.900.8 3.600 2.200 4.900L4.500 21l4.200-1.900c1 .3 2.100.4 3.300.4',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5.500M12 7.700h.01',
+  eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  hidden: 'M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.500M6.300 7.700A16 16 0 0 0 2.500 12S6 18.500 12 18.500c1.500 0 2.800-.4 4-1M9.900 9.900a3 3 0 0 0 4.200 4.200',
+  theme: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 3v18',
+  ahead: 'M12 20.500V4M5 11l7-7 7 7',
 } as const;
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 22, color, weight = 1.8 }: { name: IconName; size?: number; color: string; weight?: number }) {
+export function Icon({ name, size = 22, color, weight = 1.9, solid }: { name: IconName; size?: number; color: string; weight?: number; solid?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={paths[name]} stroke={color} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={paths[name]} stroke={color} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" fill={solid ?? 'none'} />
     </Svg>
   );
 }

@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Header, TextAction } from '@/components/Header';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
+import { MiniMap } from '@/components/MiniMap';
 import { Press } from '@/components/Press';
+import { Scrim } from '@/components/Scrim';
 import { Sheet } from '@/components/Sheet';
 import { Txt } from '@/components/Txt';
 import { brand } from '@/constants/colors';
@@ -20,6 +23,7 @@ const history: { route: RouteKey; date: string }[] = [
   { route: 'Mumbai-Pune', date: '22 Nov' },
   { route: 'Mumbai-Matheran', date: '19 Oct' },
 ];
+const travelled = history.map((h) => h.route);
 const modes: { key: Appearance; label: string }[] = [{ key: 'auto', label: 'Auto' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }];
 
 export function ProfileScreen() {
@@ -27,36 +31,43 @@ export function ProfileScreen() {
   const { routes, groups, contacts, settings, appearance, toggle, setAppearance, addContact, removeContact, reset } = useApp();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const card = [styles.card, { borderColor: theme.border }];
-  const travelled = history.reduce((sum, h) => sum + getRoute(h.route).km, 0);
+  const { top } = useSafeAreaInsets();
+  const card = [styles.card, { backgroundColor: theme.surface, boxShadow: theme.shadow }];
+  const line = { borderTopWidth: 1, borderColor: theme.border };
+  const km = history.reduce((sum, h) => sum + getRoute(h.route).km, 0);
 
   return (
     <View style={[styles.page, { backgroundColor: theme.bg }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-        <Header title="Profile" />
-        <View style={[card, styles.pad]}>
-          <View style={styles.row}>
-            <Avatar name={ME.name} size={80} />
-            <View style={styles.grow}>
-              <Txt v="heading">{ME.name}</Txt>
-              <Txt v="caption" c="sub">Last seen near Khopoli, just now</Txt>
+        <MiniMap detailed routes={travelled} pad={46} style={{ height: top + 236 }} />
+        <Scrim color={theme.bg} height={top + 96} />
+        <View style={styles.head}><Header title="Profile" demo /></View>
+        <View style={styles.me}>
+          <Avatar name={ME.name} size={96} />
+          <View style={styles.grow}>
+            <Txt v="title">{ME.name}</Txt>
+            <View style={styles.place}>
+              <Icon name={settings.sharing ? 'pin' : 'hidden'} size={18} color={settings.sharing ? theme.live : theme.sub} weight={2.2} />
+              <Txt v="small" c="sub" style={styles.shrink}>{settings.sharing ? 'Near Khopoli, just now' : 'Location hidden'}</Txt>
             </View>
           </View>
-          <View style={styles.stats}>
-            <Stat n={`${routes.length}`} label="Routes" onPress={() => router.push('/routes')} />
-            <Stat n={`${groups.length}`} label="Groups" onPress={() => router.navigate('/groups')} />
-            <Stat n={`${travelled} km`} label="Traveled" />
-          </View>
+        </View>
+        <View style={[card, styles.stats]}>
+          <Stat n={`${km}`} label="km so far" />
+          <Stat n={`${routes.length}`} label="Routes" divided onPress={() => router.push('/routes')} />
+          <Stat n={`${groups.length}`} label="Groups" divided onPress={() => router.navigate('/groups')} />
         </View>
 
-        <Title text="Travel history" />
+        <Title text="Past trips" sub="Drawn on the map above" />
         <View style={card}>
           {history.map((h, i) => (
-            <Press key={h.route} scale={0.99} onPress={() => router.push(`/map?route=${h.route}`)} style={[styles.item, i > 0 && { borderTopWidth: 1, borderColor: theme.border }]}>
+            <Press key={h.route} scale={0.99} onPress={() => router.push(`/map?route=${h.route}`)} style={[styles.item, styles.trip, i > 0 && line]}>
+              <MiniMap route={h.route} pad={9} style={styles.thumb} />
               <View style={styles.grow}>
-                <Txt v="strong">{h.route.replace('-', ' to ')}</Txt>
-                <Txt v="caption" c="sub">{h.date}, {getRoute(h.route).km} km</Txt>
+                <Txt v="strong">{h.route.split('-')[1]}</Txt>
+                <Txt v="small" c="sub">From Mumbai, {h.date}</Txt>
               </View>
+              <Txt v="number">{getRoute(h.route).km} km</Txt>
               <Icon name="right" size={18} color={theme.sub} />
             </Press>
           ))}
@@ -64,31 +75,32 @@ export function ProfileScreen() {
 
         <Title text="Trusted contacts" sub="They are alerted when you send an SOS" />
         <View style={card}>
-          {contacts.map((c) => (
-            <View key={c.id} style={styles.item}>
-              <Avatar name={c.name} size={36} />
+          {contacts.map((c, i) => (
+            <View key={c.id} style={[styles.item, i > 0 && line]}>
+              <Avatar name={c.name} size={42} />
               <Txt v="strong" style={styles.grow}>{c.name}</Txt>
-              <TextAction label="Remove" onPress={() => removeContact(c.id)} />
+              <TextAction label="Remove" tone="alert" onPress={() => removeContact(c.id)} />
             </View>
           ))}
-          <Press onPress={() => setAdding(true)} scale={0.99} style={styles.item}>
-            <Icon name="plus" color={theme.link} />
+          <Press onPress={() => setAdding(true)} scale={0.99} style={[styles.item, contacts.length > 0 && line]}>
+            <View style={styles.plus}><Icon name="plus" color={theme.link} size={24} /></View>
             <Txt v="strong" c="link">Add contact</Txt>
           </Press>
         </View>
 
         <Title text="Settings" />
         <View style={card}>
-          <Setting label="Location sharing" on={settings.sharing} onChange={() => toggle('sharing')} />
-          <Setting label="Show me to nearby travelers" on={settings.visible} onChange={() => toggle('visible')} />
-          <Setting label="Notifications" on={settings.notifications} onChange={() => toggle('notifications')} />
-          <View style={styles.item}>
-            <Txt style={styles.grow}>Theme</Txt>
+          <Setting icon="pin" label="Location sharing" hint="Your crew can see where you are" on={settings.sharing} onChange={() => toggle('sharing')} />
+          <Setting icon="eye" divided label="Visible to travelers" hint="People on your road can find you" on={settings.visible} onChange={() => toggle('visible')} />
+          <Setting icon="bell" divided label="Notifications" hint="Messages, trips and SOS alerts" on={settings.notifications} onChange={() => toggle('notifications')} />
+          <View style={[styles.item, line]}>
+            <Icon name="theme" size={24} color={theme.sub} />
+            <Txt v="strong" style={styles.grow}>Theme</Txt>
             <View role="radiogroup" style={[styles.segment, { backgroundColor: theme.raised }]}>
               {modes.map((m) => {
                 const on = appearance === m.key;
                 return (
-                  <Press key={m.key} role="radio" aria-checked={on} onPress={() => setAppearance(m.key)} style={[styles.mode, on && { backgroundColor: theme.dark ? '#3A4D64' : '#fff' }]}>
+                  <Press key={m.key} role="radio" aria-checked={on} onPress={() => setAppearance(m.key)} style={[styles.mode, on && { backgroundColor: theme.dark ? '#41566E' : '#fff' }]}>
                     <Txt v="small" c={on ? 'text' : 'sub'} style={styles.bold}>{m.label}</Txt>
                   </Press>
                 );
@@ -99,7 +111,7 @@ export function ProfileScreen() {
 
         <View style={styles.out}>
           <Button kind="quiet" label="Sign out" onPress={() => { reset(); router.replace('/onboarding'); }} />
-          <Txt v="caption" c="sub" style={styles.note}>RoamR demo with sample data. Signing out starts it over.</Txt>
+          <Txt v="small" c="sub" style={styles.note}>This is a demo with made-up people and trips. Signing out starts it over.</Txt>
         </View>
       </ScrollView>
 
@@ -119,29 +131,35 @@ function Title({ text, sub }: { text: string; sub?: string }) {
   return (
     <View style={styles.titleBox}>
       <Txt v="heading" role="heading">{text}</Txt>
-      {sub && <Txt v="caption" c="sub">{sub}</Txt>}
+      {sub && <Txt v="small" c="sub">{sub}</Txt>}
     </View>
   );
 }
 
-function Stat({ n, label, onPress }: { n: string; label: string; onPress?: () => void }) {
+function Stat({ n, label, divided, onPress }: { n: string; label: string; divided?: boolean; onPress?: () => void }) {
+  const theme = useTheme();
   return (
-    <Press onPress={onPress} disabled={!onPress} style={styles.stat}>
-      <Txt v="heading">{n}</Txt>
-      <Txt v="caption" c="sub">{label}</Txt>
+    <Press onPress={onPress} disabled={!onPress} style={[styles.stat, divided && { borderLeftWidth: 1, borderColor: theme.border }]}>
+      <Txt v="title">{n}</Txt>
+      <Txt v="small" c="sub">{label}</Txt>
     </Press>
   );
 }
 
-function Setting({ label, on, onChange }: { label: string; on: boolean; onChange: () => void }) {
+function Setting({ icon, label, hint, on, divided, onChange }: { icon: IconName; label: string; hint: string; on: boolean; divided?: boolean; onChange: () => void }) {
+  const theme = useTheme();
   return (
-    <View style={styles.item}>
-      <Txt style={styles.grow}>{label}</Txt>
+    <View style={[styles.item, styles.setting, divided && { borderTopWidth: 1, borderColor: theme.border }]}>
+      <Icon name={icon} size={24} color={theme.sub} />
+      <View style={styles.grow}>
+        <Txt v="strong">{label}</Txt>
+        <Txt v="small" c="sub">{hint}</Txt>
+      </View>
       <Switch
         value={on}
         onValueChange={onChange}
         accessibilityLabel={label}
-        trackColor={{ true: brand.roamrBlue, false: brand.smokeGray }}
+        trackColor={{ true: theme.dark ? brand.roamrBlue : theme.link, false: brand.smokeGray }}
         thumbColor="#fff"
         {...({ activeThumbColor: '#fff' } as object)}
       />
@@ -152,17 +170,23 @@ function Setting({ label, on, onChange }: { label: string; on: boolean; onChange
 const styles = StyleSheet.create({
   page: { flex: 1 },
   grow: { flex: 1 },
-  bold: { fontWeight: '600' },
+  shrink: { flexShrink: 1 },
+  bold: { fontWeight: '700' },
   body: { paddingBottom: 32 },
-  card: { borderTopWidth: 1, borderBottomWidth: 1 },
-  pad: { borderTopWidth: 0, borderBottomWidth: 0, paddingHorizontal: 20, paddingTop: 4, gap: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  stats: { flexDirection: 'row' },
-  stat: { flex: 1, minHeight: 44 },
-  titleBox: { paddingHorizontal: 20, marginTop: 24, marginBottom: 10 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 20 },
-  segment: { flexDirection: 'row', borderRadius: 100, padding: 3 },
-  mode: { height: 38, paddingHorizontal: 13, borderRadius: 100, justifyContent: 'center' },
+  head: { position: 'absolute', left: 0, right: 0, top: 0 },
+  me: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingHorizontal: 20, marginTop: -34 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  card: { marginHorizontal: 16, borderRadius: 18, paddingHorizontal: 16 },
+  stats: { flexDirection: 'row', marginTop: 20, paddingHorizontal: 0 },
+  stat: { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
+  titleBox: { paddingHorizontal: 20, marginTop: 28, marginBottom: 12 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
+  trip: { minHeight: 80 },
+  setting: { minHeight: 74 },
+  thumb: { width: 64, height: 56, borderRadius: 12 },
+  plus: { width: 42, alignItems: 'center' },
+  segment: { flexDirection: 'row', borderRadius: 13, padding: 3 },
+  mode: { height: 44, minWidth: 48, paddingHorizontal: 10, alignItems: 'center', borderRadius: 10, justifyContent: 'center' },
   out: { padding: 20, paddingTop: 28, gap: 12 },
   note: { textAlign: 'center' },
 });

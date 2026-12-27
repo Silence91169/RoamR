@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
+import { DemoTag } from './Demo';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -12,7 +13,7 @@ export function goBack() {
   else router.replace('/home');
 }
 
-export function Header({ title, sub, back, right }: { title: string; sub?: string; back?: boolean; right?: ReactNode }) {
+export function Header({ title, sub, back, right, demo }: { title: string; demo?: boolean; sub?: string; back?: boolean; right?: ReactNode }) {
   const theme = useTheme();
   const { top } = useSafeAreaInsets();
   return (
@@ -23,8 +24,11 @@ export function Header({ title, sub, back, right }: { title: string; sub?: strin
         </Press>
       )}
       <View style={styles.title}>
-        <Txt v={sub ? 'heading' : 'title'} numberOfLines={1} role="heading">{title}</Txt>
-        {sub && <Txt v="caption" c="sub">{sub}</Txt>}
+        <View style={styles.line}>
+          <Txt v={sub ? 'heading' : 'title'} numberOfLines={1} role="heading" style={styles.shrink}>{title}</Txt>
+          {demo && <DemoTag />}
+        </View>
+        {sub && <Txt v="caption" c="sub" numberOfLines={1}>{sub}</Txt>}
       </View>
       {right}
     </View>
@@ -32,7 +36,7 @@ export function Header({ title, sub, back, right }: { title: string; sub?: strin
 }
 
 /** Text action for the right side of a header or section. */
-export function TextAction({ label, onPress, tone = 'action' }: { label: string; onPress: () => void; tone?: string }) {
+export function TextAction({ label, onPress, tone = 'link' }: { label: string; onPress: () => void; tone?: string }) {
   return (
     <Press onPress={onPress} style={styles.action}>
       <Txt v="small" c={tone} style={styles.bold}>{label}</Txt>
@@ -45,5 +49,7 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, marginLeft: -14, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, marginRight: 12 },
   action: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
-  bold: { fontWeight: '600' },
+  bold: { fontWeight: '700' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shrink: { flexShrink: 1 },
 });

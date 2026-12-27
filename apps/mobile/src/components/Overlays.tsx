@@ -2,10 +2,11 @@ import { router, usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { brand } from '@/constants/colors';
+import { brand, fill } from '@/constants/colors';
 import { person } from '@/data/people';
 import { useApp } from '@/store/useApp';
 import { useDistance } from './Cards';
+import { DemoSheet } from './Demo';
 import { Icon } from './Icon';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -25,12 +26,13 @@ export function Overlays() {
         {mine && (
           <Press onPress={() => router.push('/sos')} style={styles.banner}>
             <Icon name="shield" color="#fff" />
-            <Txt v="strong" c="#fff" style={styles.grow}>SOS active, sharing your location</Txt>
+            <Txt v="strong" c="#fff" style={styles.grow}>Your demo SOS is active</Txt>
             <Txt v="strong" c="#fff" style={styles.view}>Open</Txt>
           </Press>
         )}
         {theirs && (
           <Animated.View entering={FadeInUp.duration(250)} exiting={FadeOut.duration(150)} style={styles.banner} role="alert">
+            <Icon name="shield" color="#fff" size={26} />
             <Press
               style={styles.bannerMain}
               onPress={() => {
@@ -40,7 +42,7 @@ export function Overlays() {
             >
               <View style={styles.grow}>
                 <Txt v="strong" c="#fff">SOS from Aman</Txt>
-                <Txt v="small" c="#fff">{away} away, tap to see where</Txt>
+                <Txt v="small" c="#fff">{away} away. Simulated alert.</Txt>
               </View>
               <Txt v="strong" c="#fff" style={styles.view}>View</Txt>
             </Press>
@@ -54,6 +56,7 @@ export function Overlays() {
           <Txt v="small" c="#fff" style={styles.grow}>{toast.text}</Txt>
           {toast.action && (
             <Press
+              hitSlop={14}
               onPress={() => {
                 clearToast(toast.id);
                 router.push(toast.action!.href as '/home');
@@ -65,6 +68,7 @@ export function Overlays() {
         </Animated.View>
       )}
       </View>
+      <DemoSheet />
     </View>
   );
 }
@@ -74,9 +78,9 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 12, gap: 8 },
   grow: { flex: 1 },
   bold: { fontWeight: '600' },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#D9501D', borderRadius: 16, paddingLeft: 16, paddingRight: 12, minHeight: 60 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: fill.sos, borderRadius: 16, boxShadow: '0 6px 18px rgba(0,0,0,0.3)', paddingLeft: 16, paddingRight: 12, minHeight: 64 },
   bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
   view: { textDecorationLine: 'underline' },
-  dismiss: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  toast: { flexDirection: 'row', gap: 12, backgroundColor: '#2C3C50', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
+  dismiss: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  toast: { flexDirection: 'row', gap: 12, backgroundColor: '#2C3F54', borderRadius: 14, boxShadow: '0 6px 18px rgba(0,0,0,0.3)', paddingHorizontal: 16, paddingVertical: 14 },
 });
