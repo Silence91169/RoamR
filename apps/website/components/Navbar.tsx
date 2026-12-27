@@ -1,130 +1,80 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 
+const links = [
+  { href: "#modes", label: "Solo and group" },
+  { href: "#safety", label: "Safety" },
+  { href: "#planning", label: "Trip planning" },
+];
+
 export default function Navbar() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-50 w-full bg-transparent">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 md:py-6 lg:px-12">
-        {/* Logo Section */}
-        <div className="flex flex-1 items-center">
-          <Link href="/landingpage" className="flex items-center gap-2.5 group">
-            <Image
-              src="/assets/logo.png"
-              alt="Roamr Logo"
-              width={36}
-              height={36}
-              className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-            <span className="text-2xl font-bold tracking-tight text-[#0F172A] font-sans">
-              Roamr
-            </span>
-          </Link>
-        </div>
+    <header
+      className="absolute inset-x-0 top-0 z-50"
+      onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 md:px-10 md:py-6">
+        <a href="#main" className="flex min-h-11 items-center gap-2.5">
+          <Image src="/assets/logo.webp" alt="" width={31} height={36} className="h-9 w-auto" />
+          <span className="text-2xl font-extrabold tracking-tight">Roamr</span>
+        </a>
 
-        {/* Navigation Links (Desktop) */}
-        <nav className="hidden md:flex items-center gap-x-8 text-[17px] font-medium text-[#475569]">
-          <Link href="#" className="hover:text-[#0F172A] transition-colors duration-200">
-            Home
-          </Link>
-          <Link href="#" className="hover:text-[#0F172A] transition-colors duration-200">
-            Reviews
-          </Link>
-          <Link href="#" className="hover:text-[#0F172A] transition-colors duration-200">
-            Projects
-          </Link>
-          <Link href="#" className="hover:text-[#0F172A] transition-colors duration-200">
-            Downloads
-          </Link>
-          <Link href="#" className="hover:text-[#0F172A] transition-colors duration-200">
-            Contact
-          </Link>
+        <nav aria-label="Main" className="hidden items-center gap-8 font-semibold md:flex">
+          {links.map((link) => (
+            <a key={link.href} href={link.href} className="py-2 underline-offset-8 hover:underline">
+              {link.label}
+            </a>
+          ))}
+          <a
+            href="#waitlist"
+            className="rounded-full bg-night px-6 py-3 text-white transition-colors hover:bg-surface"
+          >
+            Get early access
+          </a>
         </nav>
 
-        {/* Action Buttons (Desktop) */}
-        <div className="hidden md:flex flex-1 justify-end items-center gap-x-3.5">
-          <Link
-            href="#"
-            className="rounded-full px-5 py-2 text-md font-semibold text-[#1E293B] border border-[#CBD5E1] hover:bg-[#F8FAFC]/80 transition-all duration-200"
-          >
-            Log in
-          </Link>
-          <Link
-            href="#"
-            className="rounded-full bg-[#0F172A] px-5 py-2.5 text-md font-semibold text-white shadow-sm hover:bg-[#1E293B] hover:shadow transition-all duration-200"
-          >
-            Sign Up
-          </Link>
-        </div>
-
-        {/* Mobile Menu Button */}
-        <div className="flex md:hidden">
-          <button
-            type="button"
-            className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-slate-700"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <span className="sr-only">Open main menu</span>
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="1.5"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              {mobileMenuOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-              )}
-            </svg>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="-mr-2 grid size-11 place-items-center md:hidden"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d={open ? "M6 18 18 6M6 6l12 12" : "M4 8h16M4 16h16"} />
+          </svg>
+        </button>
       </div>
 
-      {/* Mobile Menu (Overlay/Dropdown) */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white/95 backdrop-blur-md shadow-lg border-b border-slate-100 absolute top-full left-0 right-0 py-4 px-6 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4 duration-200">
-          <nav className="flex flex-col gap-3 text-[15px] font-medium text-[#475569]">
-            <Link href="#" className="hover:text-[#0F172A] transition-colors py-1.5" onClick={() => setMobileMenuOpen(false)}>
-              Home
-            </Link>
-            <Link href="#" className="hover:text-[#0F172A] transition-colors py-1.5" onClick={() => setMobileMenuOpen(false)}>
-              Reviews
-            </Link>
-            <Link href="#" className="hover:text-[#0F172A] transition-colors py-1.5" onClick={() => setMobileMenuOpen(false)}>
-              Projects
-            </Link>
-            <Link href="#" className="hover:text-[#0F172A] transition-colors py-1.5" onClick={() => setMobileMenuOpen(false)}>
-              Downloads
-            </Link>
-            <Link href="#" className="hover:text-[#0F172A] transition-colors py-1.5" onClick={() => setMobileMenuOpen(false)}>
-              Contact
-            </Link>
-          </nav>
-          <div className="flex flex-col gap-2 pt-2 border-t border-slate-100">
-            <Link
-              href="#"
-              className="rounded-full text-center py-2 text-sm font-semibold text-[#1E293B] border border-[#CBD5E1] hover:bg-[#F8FAFC]"
-              onClick={() => setMobileMenuOpen(false)}
+      {open ? (
+        <nav
+          id="mobile-menu"
+          aria-label="Main"
+          className="mx-4 rounded-2xl border border-night/10 bg-white p-3 text-lg font-semibold md:hidden"
+        >
+          {[...links, { href: "#waitlist", label: "Get early access" }].map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setOpen(false)}
+              className="block rounded-xl px-3 py-3 active:bg-mist"
             >
-              Log in
-            </Link>
-            <Link
-              href="#"
-              className="rounded-full text-center bg-[#0F172A] py-2.5 text-sm font-semibold text-white hover:bg-[#1E293B]"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Sign Up
-            </Link>
-          </div>
-        </div>
-      )}
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
     </header>
   );
 }

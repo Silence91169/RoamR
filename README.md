@@ -26,7 +26,7 @@ Roamr connects people who are moving through the same spaces at the same time.
 roamr/
 ├── apps/
 │   ├── mobile/          # Expo React Native app
-│   └── web/             # Landing page (Vercel)
+│   └── website/         # Landing page (Next.js, Vercel)
 ├── server/              # Node.js backend (EC2)
 ├── packages/shared/     # Shared TypeScript types
 ├── supabase/migrations/ # SQL migration files

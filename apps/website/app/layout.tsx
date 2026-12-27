@@ -1,41 +1,36 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
 });
 
+const title = "Roamr: travel together";
+const description =
+  "See travellers near you on the route, follow your group live on one map, and send an SOS when something goes wrong. Coming to Android and iPhone.";
+
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
-  title: "Roamr - Travel Together",
-  description:
-    "Connect and travel together with Roamr. Explore new destinations, share itineraries, and experience seamless roaming with your companion travel app.",
-  icons: {
-    icon: "/assets/logo1.png",
-    shortcut: "/assets/logo1.png",
-    apple: "/assets/logo1.png",
-  },
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  title: { default: title, template: "%s | Roamr" },
+  description,
+  openGraph: { title, description, siteName: "Roamr", type: "website" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#eff1f7",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${plusJakartaSans.variable} h-full antialiased`}
-    >
-      <body className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1">
-          {children}
-        </main>
-      </body>
+    <html lang="en" className={`${plusJakartaSans.variable} antialiased`}>
+      <body>{children}</body>
     </html>
   );
 }
