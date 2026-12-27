@@ -76,7 +76,7 @@ async function refresh() {
   set({ call: now });
   const me = now.people.find((p) => p.user_id === useSession.getState().me);
   if (now.state === 'ended') await finish(endNote(now));
-  else if (me && ['left', 'removed'].includes(me.state)) await finish(me.state === 'removed' ? 'The organizer removed you from this trip, so the call ended for you.' : 'You left the call.');
+  else if (me && ['left', 'removed'].includes(me.state)) await finish('You left the call.');
   else if (get().phase === 'calling' && now.state === 'active') await join();
 }
 
@@ -112,12 +112,16 @@ async function connect() {
   const pass = await edge<{ url: string; token: string }>('voice', { call: call!.id });
   if (mine !== turn) return;
   const r = new Room({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, disconnectOnPageLeave: true });
+  let quietRetry: ReturnType<typeof setTimeout> | undefined;
+  const dropped = () => { if (room === r && r.state !== ConnectionState.Connected) { set({ phase: 'reconnecting', speaking: [] }); pulse(); } };
   r.on(RoomEvent.TrackSubscribed, (t) => { if (t.kind === Track.Kind.Audio) play(t as RemoteTrack); })
     .on(RoomEvent.TrackUnsubscribed, (t) => unplay(t as RemoteTrack))
     .on(RoomEvent.ActiveSpeakersChanged, (all) => set({ speaking: all.map((p) => p.identity) }))
     .on(RoomEvent.MediaDevicesChanged, readOutputs)
-    .on(RoomEvent.Reconnecting, () => { if (room === r) { set({ phase: 'reconnecting' }); pulse(); } })
-    .on(RoomEvent.Reconnected, () => { if (room === r) { set({ phase: 'connected' }); pulse(); } })
+    // LiveKit retries quietly at first. Blips are not worth mentioning, but do not let someone talk to nobody.
+    .on(RoomEvent.SignalReconnecting, () => { clearTimeout(quietRetry); quietRetry = setTimeout(dropped, 2000); })
+    .on(RoomEvent.Reconnecting, dropped)
+    .on(RoomEvent.Reconnected, () => { clearTimeout(quietRetry); if (room === r) { set({ phase: 'connected' }); pulse(); } })
     .on(RoomEvent.Disconnected, (why) => { if (room === r) lost(why); });
   for (const e of [RoomEvent.TrackMuted, RoomEvent.TrackUnmuted, RoomEvent.TrackPublished, RoomEvent.TrackUnpublished, RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected] as const) r.on(e, () => readQuiet(r));
   await r.connect(pass.url, pass.token);
@@ -184,13 +188,14 @@ export async function callPerson(id: string) {
   if (!(await ready(true))) return false;
   const c = await rpc<{ id: string; state: string }>('start_direct_call', { other: id });
   const mine = await setUp(c, 'calling');
-  if (c.state === 'ended') { if (mine === turn) await finish(endNote(get().call!)); } else if (c.state === 'active') await join();
+  if (c.state === 'ended') { if (mine === turn) await finish(endNote(get().call!)); } else if (c.state === 'active') join();
   return true;
 }
 export async function callCrew(trip: string, listenOnly = false) {
   if (!(await ready(!listenOnly))) return false;
   await setUp(await rpc<{ id: string }>('start_crew_call', { trip }), 'connecting');
-  await join();
+  // Not waited for, so the call screen opens at once and shows how it is going.
+  join();
   return true;
 }
 export async function answer(id: string, listenOnly = false) {
@@ -198,7 +203,7 @@ export async function answer(id: string, listenOnly = false) {
   const c = await rpc<{ id: string; state: string }>('answer_call', { call: id });
   set({ incoming: null });
   await setUp(c, 'connecting');
-  if (c.state === 'ended') await finish(endNote(get().call!)); else await join();
+  if (c.state === 'ended') await finish(endNote(get().call!)); else join();
   return true;
 }
 export async function decline(id: string) {

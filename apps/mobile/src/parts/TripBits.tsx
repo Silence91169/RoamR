@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
@@ -84,16 +84,19 @@ export function TripRow({ trip, onPress, note }: { trip: SavedTrip; onPress: () 
 
 /** Green direction sign. This is how a trip looks everywhere it is named. */
 export function TripSign({ to, line, value, unit, exits = [], onPress, label }: { to: string; line: string; value?: string; unit?: string; exits?: { name: string; far: string }[]; onPress?: () => void; label?: string }) {
+  const narrow = useWindowDimensions().width < 370;
+  // Sized by the longest word, so a town's name is never broken in two.
+  const word = Math.max(...to.split(/[\s-]+/).map((w) => w.length));
   const long = to.length > 11;
   const board = (
     <View style={styles.edge}>
       <View style={styles.main}>
         <Icon name="ahead" size={30} color="#fff" weight={3} />
         <View style={styles.grow}>
-          <Txt c="#fff" numberOfLines={2} style={[styles.town, long && styles.longTown]}>{to}</Txt>
+          <Txt c="#fff" numberOfLines={2} style={[styles.town, (long || narrow) && styles.longTown, word > (narrow ? 9 : 14) && styles.longWord]}>{to}</Txt>
           <Txt v="small" c="#fff">{line}</Txt>
         </View>
-        {value && <Txt c="#fff" style={styles.value}>{value}<Txt c="#fff" style={styles.unit}> {unit}</Txt></Txt>}
+        {value && <Txt c="#fff" style={[styles.value, narrow && styles.narrowValue]}>{value}<Txt c="#fff" style={styles.unit}> {unit}</Txt></Txt>}
       </View>
       {exits.map((x) => (
         <View key={x.name} style={styles.exit}>
@@ -154,6 +157,8 @@ const styles = StyleSheet.create({
   main: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   town: { fontFamily: sign.heavy, fontSize: 30, lineHeight: 35, letterSpacing: -0.3 },
   longTown: { fontSize: 23, lineHeight: 28 },
+  longWord: { fontSize: 18, lineHeight: 24 },
+  narrowValue: { fontSize: 30, lineHeight: 36 },
   value: { fontFamily: sign.heavy, fontSize: 38, lineHeight: 44, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   unit: { fontFamily: sign.bold, fontSize: 18, letterSpacing: 0 },
   exit: { flexDirection: 'row', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },

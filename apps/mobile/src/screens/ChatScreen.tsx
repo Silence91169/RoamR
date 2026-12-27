@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
-import { Overlay, Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { brand } from '@/constants/colors';
 import { useTheme } from '@/hooks/useTheme';
@@ -98,16 +98,16 @@ export function ChatScreen() {
         ? <View style={[styles.pad, { paddingBottom: bottom + 12 }]}><Note>{chat.kind === 'trip' ? 'This trip is over, so the chat is closed. You can still read it.' : `You and ${chat.title} are not connected any more, so you cannot send messages.`}</Note></View>
         : <Composer chat={id} bottom={bottom} />}
 
-      <Sheet open={!!picked} title="Message" onClose={() => setPicked(null)}>
+      <Overlay open={!!picked} title="Message" onClose={() => setPicked(null)}>
         {picked && <Actions m={picked} mine={picked.sender === me} organizer={chat?.trip_id ?? null} me={me} onDone={() => setPicked(null)} onReport={() => { setReport(picked); setPicked(null); }} />}
-      </Sheet>
-      <Sheet open={menu && !!chat} title={chat?.title ?? ''} onClose={() => setMenu(false)}>
+      </Overlay>
+      <Overlay open={menu && !!chat} title={chat?.title ?? ''} onClose={() => setMenu(false)}>
         <View>
           <Toggle label="Mute" sub="No notifications from this chat" value={!!chat?.muted} onChange={(v) => attempt(async () => { await rpc('mute_chat', { chat: id, mute: v }); chats.refresh(); })} />
           {chat?.person && <Row icon="user" title={`${chat.title}’s profile`} onPress={() => { setMenu(false); router.push(`/person/${chat.person}`); }} />}
           {chat?.trip_id && <Row icon="route" title="Trip details" onPress={() => { setMenu(false); router.push(`/trip/${chat.trip_id}`); }} />}
         </View>
-      </Sheet>
+      </Overlay>
       <Report open={!!report} who={report?.sender ?? ''} name={report?.name ?? ''} trip={chat?.trip_id} message={report?.id} onClose={() => setReport(null)} />
       {phone.sheet}
     </KeyboardAvoidingView>
@@ -215,7 +215,7 @@ function Composer({ chat, bottom }: { chat: string; bottom: number }) {
         style={[styles.input, { color: theme.text, backgroundColor: theme.raised }]}
       />
       <Press onPress={go} disabled={!text.trim()} accessibilityLabel="Send" style={[styles.send, !text.trim() && styles.faint]}><Icon name="send" color={brand.deepNight} weight={2.4} /></Press>
-      <Overlay open={more} title="Share" onClose={() => setMore(false)}>
+      <Overlay nested open={more} title="Share" onClose={() => setMore(false)}>
         <View>
         <Row icon="pin" title="Where I am now" sub="One exact spot, gone after an hour" onPress={place} />
         {trips.map((t) => <Row key={t.id} icon="route" title={t.title} sub="Share this trip. They can ask to join." onPress={() => { setMore(false); post({ message_kind: 'trip', about_trip: t.id }); }} />)}

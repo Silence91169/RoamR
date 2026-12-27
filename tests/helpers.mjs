@@ -14,7 +14,7 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A signed-in test account with its own client. */
 export async function person(name) {
-  const email = `${name.toLowerCase()}-${id().slice(0, 8)}@test.roamr`;
+  const email = `${name.toLowerCase().replace(/\W/g, "").slice(0, 20)}-${id().slice(0, 8)}@test.roamr`;
   const password = id();
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw error;

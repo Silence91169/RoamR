@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from './Overlay';
 import { Txt } from '@/components/Txt';
 import { clock } from '@/lib/format';
 import { locationSettings, startSharing, stopSharing, useLocation, type Share } from '@/lib/location';
@@ -27,7 +27,7 @@ export function ShareSheet({ what, trip, onClose }: { what: Share | null; trip: 
     setBusy(false);
   };
   return (
-    <Sheet open={!!what} title={c.title} onClose={onClose}>
+    <Overlay open={!!what} title={c.title} onClose={onClose}>
       <Txt c="sub">{c.body}</Txt>
       <Choice label="Stop after" value={hours} onChange={setHours} options={[{ value: '1', label: '1 hour' }, { value: '4', label: '4 hours' }, { value: '12', label: '12 hours' }]} />
       <Txt v="small" c="sub">It always stops when the trip ends or you leave it. RoamR reads your location only while the app is open, so your place goes out of date when you lock the phone or switch apps.</Txt>
@@ -35,7 +35,7 @@ export function ShareSheet({ what, trip, onClose }: { what: Share | null; trip: 
       {denied && locationSettings && <Button kind="tonal" label="Open settings" onPress={locationSettings} />}
       <Button label={c.yes} disabled={busy} onPress={go} />
       <Button kind="quiet" label="Not now" onPress={onClose} />
-    </Sheet>
+    </Overlay>
   );
 }
 

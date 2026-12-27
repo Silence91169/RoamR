@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { useTheme } from '@/hooks/useTheme';
 import { count, duration, km } from '@/lib/format';
@@ -101,7 +101,7 @@ function ActiveTrip({ trip }: { trip: SavedTrip }) {
         </Txt>
       </View>
       <View style={styles.pair}>
-        <Button icon="map" label="Live map" onPress={() => router.push(`/trip/${trip.id}/map`)} style={styles.grow} />
+        <Button icon="map" label="Live map" short="Map" onPress={() => router.push(`/trip/${trip.id}/map`)} style={styles.grow} />
         <CrewCallButton trip={trip.id} style={styles.grow} />
       </View>
       <View style={[styles.rule, { backgroundColor: theme.border }]} />
@@ -120,12 +120,12 @@ function JoinSheet({ open: shown, onClose }: { open: boolean; onClose: () => voi
     router.push(`/join/${token}`);
   };
   return (
-    <Sheet open={shown} title="Join with a link" onClose={onClose}>
+    <Overlay open={shown} title="Join with a link" onClose={onClose}>
       <Txt c="sub">Paste the invite someone sent you. You will see the trip before you join.</Txt>
       <Field label="Invite link" value={text} onChangeText={(v) => { setText(v); setWrong(false); }} autoCapitalize="none" autoCorrect={false} autoFocus onSubmitEditing={go} />
       {wrong && <Txt v="small" c="alert" role="alert">That is not a RoamR invite link. Copy the whole link and paste it again.</Txt>}
       <Button label="See the trip" onPress={go} />
-    </Sheet>
+    </Overlay>
   );
 }
 

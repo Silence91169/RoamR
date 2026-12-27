@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '@/components/Button';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from './Overlay';
 import { Txt } from '@/components/Txt';
 import { count } from '@/lib/format';
 import { useCalls } from '@/lib/queries';
@@ -54,13 +54,13 @@ export function useCallPerson() {
 export function MicSheet({ open, onClose, listen, retry }: { open: boolean; onClose: () => void; listen?: () => void; retry: () => void }) {
   const mic = useCall((s) => s.mic);
   return (
-    <Sheet open={open} title={mic === 'none' ? 'No microphone found' : 'RoamR cannot use your microphone'} onClose={onClose}>
+    <Overlay nested open={open} title={mic === 'none' ? 'No microphone found' : 'RoamR cannot use your microphone'} onClose={onClose}>
       <Txt c="sub">
         {mic === 'none' ? 'Connect a headset or microphone, then try again.' : openMicSettings ? 'Allow the microphone for RoamR in your phone’s settings, then try again.' : 'Allow the microphone for this site in your browser’s address bar, then try again.'}
       </Txt>
       {mic !== 'none' && openMicSettings && <Button label="Open settings" onPress={openMicSettings} />}
       <Button kind={openMicSettings && mic !== 'none' ? 'tonal' : 'primary'} label="Try again" onPress={retry} />
       {listen && <Button kind="quiet" label="Join and only listen" onPress={listen} />}
-    </Sheet>
+    </Overlay>
   );
 }

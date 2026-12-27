@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { useTheme } from '@/hooks/useTheme';
 import { ApiError, explain, rpc } from '@/lib/api';
@@ -48,9 +48,13 @@ function Editor({ keep: key, first, status, isNew, restored }: { keep: string; f
   const theme = useTheme();
   const online = useOnline((s) => s.online);
   const [form, setForm] = useState(first.form);
+  const latest = useRef(form);
+  latest.current = form;
   const [version, setVersion] = useState(first.version);
   const [picking, setPicking] = useState<Picking>(null);
   const [routing, setRouting] = useState<{ busy: boolean; problem?: string }>({ busy: false });
+  const waiting = useRef(false);
+  waiting.current = routing.busy;
   const [problem, setProblem] = useState<string>();
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -105,7 +109,9 @@ function Editor({ keep: key, first, status, isNew, restored }: { keep: string; f
     setBusy(true);
     setProblem(undefined);
     try {
-      const how = await saveTrip(form, at);
+      // Someone can save faster than a changed route comes back. Give it a moment, so the trip keeps its distance.
+      for (let i = 0; waiting.current && i < 80; i++) await new Promise((done) => setTimeout(done, 100));
+      const how = await saveTrip(latest.current, at);
       if (how === 'saved' && publish) {
         // The save went through, so a second try must start from the new version.
         setVersion(await versionOf(form.id));
@@ -119,7 +125,7 @@ function Editor({ keep: key, first, status, isNew, restored }: { keep: string; f
     } catch (e) {
       if (e instanceof ApiError && e.code === 'conflict') setConflict(true);
       else setProblem(explain(e));
-      put(key, { form, version: at });
+      put(key, { form: latest.current, version: at });
     } finally { setBusy(false); }
   };
 
@@ -152,8 +158,8 @@ function Editor({ keep: key, first, status, isNew, restored }: { keep: string; f
           <>
             {problem && <Note tone="alert">{problem}</Note>}
             <View style={styles.actions}>
-              {draft && <Button kind="tonal" label="Save draft" disabled={busy} onPress={() => save(false)} style={styles.page} />}
-              <Button label={draft ? 'Publish trip' : 'Save changes'} disabled={busy} onPress={() => save(draft)} style={styles.page} />
+              {draft && <Button kind="tonal" label="Save draft" short="Save" disabled={busy} onPress={() => save(false)} style={styles.page} />}
+              <Button label={draft ? 'Publish trip' : 'Save changes'} short={draft ? 'Publish' : undefined} disabled={busy} onPress={() => save(draft)} style={styles.page} />
             </View>
           </>
         }
@@ -218,11 +224,11 @@ function Editor({ keep: key, first, status, isNew, restored }: { keep: string; f
           <Button kind="quiet" label="Delete draft" onPress={() => confirm({ title: 'Delete this draft?', body: 'It will be removed from all your devices.', yes: 'Delete draft', run: () => attempt(async () => { await removeDraft(form.id); drop(key); router.replace('/home'); }, 'Draft deleted.') })} />
         )}
       </Screen>
-      <Sheet open={conflict} title="This trip changed on another device" onClose={() => setConflict(false)}>
+      <Overlay open={conflict} title="This trip changed on another device" onClose={() => setConflict(false)}>
         <Txt c="sub">Your edits are still here. Choose which version to keep.</Txt>
         <Button label="Keep my edits" onPress={() => { setConflict(false); attempt(async () => { const v = await versionOf(form.id); setVersion(v); await save(false, v); }); }} />
         <Button kind="tonal" label="Use the newer version" onPress={() => { drop(key); announce('trip', form.id); router.replace(`/trip/${form.id}`); }} />
-      </Sheet>
+      </Overlay>
     </View>
   );
 }

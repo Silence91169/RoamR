@@ -126,7 +126,7 @@ export function MapScreen() {
           <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottom + 16 }]}>
             {!online && <Note icon="hidden">You are offline. Places are as old as they say and will not update.</Note>}
             <View style={styles.pair}>
-              {!sharingCrew && <Button small label="Share with crew" onPress={() => setAsking('crew')} style={styles.page} />}
+              {!sharingCrew && <Button small label="Share with crew" short="Share place" onPress={() => setAsking('crew')} style={styles.page} />}
               <CrewCallButton small trip={id} style={styles.page} />
             </View>
             <SharingNow trip={id} />

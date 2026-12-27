@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { brand } from '@/constants/colors';
+import { brand, fill } from '@/constants/colors';
 import { useTheme } from '@/hooks/useTheme';
 import { sign, Txt } from '@/components/Txt';
 
@@ -13,7 +13,7 @@ export type Role = keyof typeof fills;
 
 export function Avatar({ name, role = 'traveler', size = 44, ring, faded }: { name: string; role?: Role; size?: number; ring?: string; faded?: boolean }) {
   const set = fills[role];
-  const backgroundColor = faded ? brand.smokeGray : set[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % set.length];
+  const backgroundColor = faded ? fill.offline : set[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % set.length];
   const edge = ring ?? (role === 'me' ? brand.roamrBlue : undefined);
   return (
     <View aria-hidden style={[styles.box, { width: size, height: size, borderRadius: size, backgroundColor }, edge && { borderWidth: Math.max(2, size / 24), borderColor: edge }]}>

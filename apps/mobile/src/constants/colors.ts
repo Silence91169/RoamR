@@ -62,7 +62,7 @@ export const lightTheme: Theme = {
 };
 
 /** Fills that carry white text or icons, all at 4.5:1 or better. */
-export const fill = { sos: '#D14A1C', sign: '#0B6E4F', traveler: '#0A7CAB', crew: '#6457D6', offline: '#5F6B77', other: '#4C6072' } as const;
+export const fill = { sos: '#C9461A', sign: '#0B6E4F', traveler: '#0A7CAB', crew: '#6457D6', offline: '#5F6B77', other: '#4C6072' } as const;
 
 export const mapPalette = {
   dark: {

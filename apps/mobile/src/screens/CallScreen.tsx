@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { Press } from '@/components/Press';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { brand, fill } from '@/constants/colors';
 import { ForceDark, useTheme } from '@/hooks/useTheme';
@@ -86,11 +86,11 @@ function Call() {
         <Control icon="phone" label={phase === 'calling' ? 'Cancel' : call?.kind === 'crew' ? 'Leave' : 'Hang up'} end disabled={over} onPress={hangUp} />
         <Control icon="speaker" label="Sound" disabled={over} onPress={() => (systemPicker ? systemPicker() : setSheet('sound'))} />
       </View>
-      <Sheet open={sheet === 'sound'} title="Play sound through" onClose={() => setSheet(null)}>
+      <Overlay open={sheet === 'sound'} title="Play sound through" onClose={() => setSheet(null)}>
         {s.outputs.length > 1
           ? <Choice label="Play sound through" value={s.output || s.outputs[0].id} onChange={(id) => attempt(() => choose(id))} options={s.outputs.map((o) => ({ value: o.id, label: o.label }))} />
           : <Txt c="sub">This device decides where the sound goes. Connect earphones, or change the output in its sound settings.</Txt>}
-      </Sheet>
+      </Overlay>
       {call && <Invite open={sheet === 'invite'} call={call} onClose={() => setSheet(null)} />}
       <MicSheet open={sheet === 'mic'} onClose={() => setSheet(null)} retry={async () => { if (await turnMicOn()) setSheet(null); }} />
     </View>
@@ -111,10 +111,10 @@ function Invite({ open, call, onClose }: { open: boolean; call: CallInfo; onClos
   const crew = useMembers(call.trip_id ?? '', open && !!call.trip_id).data ?? [];
   const out = crew.filter((m) => m.state === 'approved' && !call.people.some((p) => p.user_id === m.user_id && ['joined', 'reconnecting'].includes(p.state)));
   return (
-    <Sheet open={open} title="Invite to the call" onClose={onClose}>
+    <Overlay open={open} title="Invite to the call" onClose={onClose}>
       {out.length ? <View>{out.map((m) => <Row key={m.user_id} left={<Avatar name={m.name} role="crew" />} title={m.name} right={<TextAction label="Invite" onPress={() => attempt(async () => { await rpc('invite_to_call', { call: call.id, who: m.user_id }); say(`${m.name} was invited.`); })} />} />)}</View>
         : <Txt c="sub">Everyone on this trip is in the call.</Txt>}
-    </Sheet>
+    </Overlay>
   );
 }
 

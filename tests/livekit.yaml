@@ -1,0 +1,8 @@
+# Local LiveKit for the voice tests. The key and secret are for this machine only.
+# Browsers do not send sound over loopback, so give the server this machine's own address:
+#   docker run -d --name roamr-livekit --network host -v "$PWD/tests/livekit.yaml:/lk.yaml:ro" \
+#     livekit/livekit-server --config /lk.yaml --bind 0.0.0.0 --node-ip "$(hostname -I | cut -d' ' -f1)"
+port: 7880
+rtc: { tcp_port: 7881, port_range_start: 50000, port_range_end: 50100, use_external_ip: false }
+keys: { devkey: devsecret-devsecret-devsecret-32chars }
+webhook: { api_key: devkey, urls: ["http://127.0.0.1:54321/functions/v1/voice-webhook"] }

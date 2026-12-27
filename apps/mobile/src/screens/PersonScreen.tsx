@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { rpc } from '@/lib/api';
 import { modes } from '@/lib/format';
@@ -90,13 +90,13 @@ export function Report({ open, who, name, trip, message, onClose }: { open: bool
   const [text, setText] = useState('');
   const go = () => attempt(async () => { await rpc('report_person', { other: who, why, details: text, about_trip: trip ?? null, about_message: message ?? null }); setText(''); onClose(); }, 'Report sent. You can also block this person.');
   return (
-    <Sheet open={open} title={`Report ${name}`} onClose={onClose}>
+    <Overlay open={open} title={`Report ${name}`} onClose={onClose}>
       <Txt c="sub">The RoamR team sees this report. {name} does not.</Txt>
       <Choice label="Reason" value={why} onChange={setWhy} options={[{ value: 'harassment', label: 'Harassment' }, { value: 'unsafe', label: 'Unsafe behaviour' }, { value: 'spam', label: 'Spam' }, { value: 'impersonation', label: 'Pretending to be someone' }, { value: 'other', label: 'Something else' }]} />
       <Field label="What happened" value={text} onChangeText={setText} multiline maxLength={1000} />
       <Button label="Send report" onPress={go} />
       <Txt v="small" c="sub">If someone is in danger now, call 112 in India or your local emergency number.</Txt>
-    </Sheet>
+    </Overlay>
   );
 }
 

@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Press } from '@/components/Press';
-import { Overlay, Sheet } from '@/components/Sheet';
+import { Overlay } from '@/parts/Overlay';
 import { Txt } from '@/components/Txt';
 import { useTheme } from '@/hooks/useTheme';
 import { rows, rpc } from '@/lib/api';
@@ -180,7 +180,7 @@ function Invites({ trip }: { trip: SavedTrip }) {
   return (
     <>
       <TextAction label="Invite people" onPress={() => { setLink(undefined); setOpen(true); }} />
-      <Overlay open={open} title="Invite people" onClose={() => setOpen(false)}>
+      <Overlay nested open={open} title="Invite people" onClose={() => setOpen(false)}>
         <Txt c="sub">Anyone with the link can join, without asking you. Before joining they see the trip name, the towns, the date and your name.</Txt>
         <Choice label="Link works for" value={hours} onChange={setHours} options={[{ value: '24', label: '1 day' }, { value: '168', label: '7 days' }, { value: '720', label: '30 days' }]} />
         <Button label="Create and share a link" icon="link" onPress={make} />
@@ -227,7 +227,7 @@ export function CheckIn({ trip, self }: { trip: SavedTrip; self: Member }) {
   return (
     <>
       <Button kind="tonal" icon="flag" label={self.arrived_at ? 'Check in again' : 'I have arrived'} onPress={() => setOpen(true)} />
-      <Overlay open={open} title="Check in on arrival" onClose={() => setOpen(false)}>
+      <Overlay nested open={open} title="Check in on arrival" onClose={() => setOpen(false)}>
         <Txt c="sub">They get a RoamR notification saying you arrived at {trip.destination?.area}. It has no exact location.</Txt>
         <Toggle label="My crew" sub="Everyone on this trip" value={crew} onChange={setCrew} />
         {trusted.data?.mine.map((p) => <Toggle key={p.id} label={p.name} sub="Trusted contact" value={chosen.includes(p.id)} onChange={(v) => setChosen(v ? [...chosen, p.id] : chosen.filter((x) => x !== p.id))} />)}
@@ -244,7 +244,7 @@ function Menu({ trip: t, mine, open, onClose }: { trip: SavedTrip; mine: boolean
   const copy = () => attempt(async () => { const id = newId(); await rpc('duplicate_trip', { source: t.id, new_id: id }); announce('trip', id); router.push(`/trip/${id}/edit`); }, 'Copied as a new draft.');
   const open_ = t.status === 'upcoming' || t.status === 'active';
   return (
-    <Sheet open={open} title={t.title || 'Untitled trip'} onClose={onClose}>
+    <Overlay open={open} title={t.title || 'Untitled trip'} onClose={onClose}>
       <View>
         {mine && (open_ || t.status === 'draft') && <Row icon="gear" title="Edit trip" onPress={act(() => router.push(`/trip/${t.id}/edit`))} />}
         {mine && t.version > 0 && <Row icon="image" title={t.cover_path ? 'Change photo' : 'Add a photo'} sub="Use a photo you took or may share" onPress={act(() => attempt(() => addCover(t.id)))} />}
@@ -253,7 +253,7 @@ function Menu({ trip: t, mine, open, onClose }: { trip: SavedTrip; mine: boolean
         {t.status === 'upcoming' && mine && <Row icon="close" tone="alert" title="Cancel trip" onPress={act(() => confirm({ title: 'Cancel this trip?', body: 'Everyone on it is told. You can still copy it to a new draft.', yes: 'Cancel trip', run: () => attempt(() => change('cancel_trip', { trip: t.id }, t.id), 'Trip canceled.') }))} />}
         {!mine && open_ && <Row icon="close" tone="alert" title="Leave trip" onPress={act(() => confirm({ title: 'Leave this trip?', body: `You lose the trip, its chat and its map${sharing ? ', and your location sharing stops' : ''}. You need a new invite to come back.`, yes: 'Leave trip', run: () => attempt(async () => { await change('leave_trip', { trip: t.id }, t.id); dropTrip(t.id); router.replace('/home'); }, 'You left the trip.') }))} />}
       </View>
-    </Sheet>
+    </Overlay>
   );
 }
 

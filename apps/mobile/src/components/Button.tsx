@@ -27,7 +27,7 @@ export function Button({ label, short, onPress, kind = 'primary', icon, small, d
     quiet: { box: { borderWidth: 1.5, borderColor: theme.border }, text: theme.sub },
   }[kind];
   return (
-    <Press onPress={onPress} accessibilityLabel={label} disabled={disabled} style={[styles.box, small && styles.small, look.box, disabled && styles.disabled, style]}>
+    <Press onPress={onPress} accessibilityLabel={label} disabled={disabled} style={[styles.box, narrow && styles.narrow, small && styles.small, small && narrow && styles.narrow, look.box, disabled && styles.disabled, style]}>
       {icon && <Icon name={icon} color={look.text} size={small ? 18 : 20} weight={2.2} />}
       <Txt v={small ? 'small' : 'strong'} c={look.text} numberOfLines={1} style={styles.label}>{narrow && short ? short : label}</Txt>
     </Press>
@@ -37,6 +37,7 @@ export function Button({ label, short, onPress, kind = 'primary', icon, small, d
 const styles = StyleSheet.create({
   box: { height: 54, borderRadius: 100, paddingHorizontal: 26, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   small: { height: 44, paddingHorizontal: 18 },
+  narrow: { paddingHorizontal: 12 },
   disabled: { opacity: 0.4 },
   label: { fontWeight: '700' },
 });

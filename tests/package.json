@@ -5,7 +5,12 @@
   "scripts": {
     "services": "node services.mjs",
     "backend": "node --test --test-concurrency=1 backend.test.mjs",
-    "voice": "node --test --test-concurrency=1 voice.test.mjs"
+    "voice": "node --test --test-concurrency=1 voice.test.mjs",
+    "app": "node --test --test-concurrency=1 app-plan.test.mjs app-crew.test.mjs app-access.test.mjs",
+    "app:voice": "node --test --test-concurrency=1 app-voice.test.mjs",
+    "serve": "node serve.mjs"
   },
-  "devDependencies": { "@supabase/supabase-js": "2.121.0" }
+  "devDependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  }
 }

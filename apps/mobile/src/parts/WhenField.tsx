@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { Sheet } from '@/components/Sheet';
+import { Overlay } from './Overlay';
 import { tripDay, tripTime } from '@/lib/format';
 
 /** `value` is a wall-clock time such as 2027-01-24T06:30, or null. */
@@ -25,9 +25,9 @@ export function WhenField({ value, onChange }: WhenProps) {
         <Button kind="tonal" icon="calendar" label={value ? tripDay(value, true) : 'Choose a date'} onPress={() => pick('date')} style={styles.grow} />
         <Button kind="tonal" label={value ? tripTime(value) : 'Time'} onPress={() => pick('time')} />
       </View>
-      <Sheet open={!!open} title={open === 'time' ? 'Departure time' : 'Departure date'} onClose={() => setOpen(null)} footer={<Button label="Done" onPress={() => { if (!value) onChange(write(date)); setOpen(null); }} />}>
+      <Overlay nested open={!!open} title={open === 'time' ? 'Departure time' : 'Departure date'} onClose={() => setOpen(null)} footer={<Button label="Done" onPress={() => { if (!value) onChange(write(date)); setOpen(null); }} />}>
         {open && <DateTimePicker value={date} mode={open} display={open === 'date' ? 'inline' : 'spinner'} minimumDate={open === 'date' ? new Date() : undefined} onChange={(_, d) => d && onChange(write(d))} />}
-      </Sheet>
+      </Overlay>
     </>
   );
 }
