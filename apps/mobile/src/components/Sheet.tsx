@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
@@ -40,6 +40,11 @@ export function Sheet({ open, title, onClose, footer, children }: { open: boolea
       </KeyboardAvoidingView>
     </View>
   );
+}
+
+/** The same sheet, opened from inside something that scrolls, where it still has to cover the whole screen. */
+export function Overlay(props: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  return <Modal visible={props.open} transparent animationType="none" onRequestClose={props.onClose}><Sheet {...props} /></Modal>;
 }
 
 const styles = StyleSheet.create({

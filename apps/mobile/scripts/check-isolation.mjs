@@ -15,10 +15,25 @@ for (const file of walk(join(root, 'src'))) {
   if (name.startsWith('demo/')) {
     if (/@\/(lib|screens|parts)\/|supabase|livekit/.test(code)) problems.push(`${name} imports real app code`);
   } else if (/@\/demo|\/demo\//.test(code)) problems.push(`${name} imports demo code`);
-  if (name === 'screens/PracticeSosScreen.tsx' && /@\/lib\/(api|supabase|outbox|data|queries)|fetch\(/.test(code)) problems.push(`${name} can reach the network`);
 }
 
-const demoWords = ['Aanya', 'Vikram', 'Mumbai-Lonavala', 'Simulated'];
+// Practice SOS: follow every import, however deep.
+const seen = new Set();
+const follow = (file, trail) => {
+  if (seen.has(file)) return;
+  seen.add(file);
+  const code = readFileSync(file, 'utf8');
+  if (/\bfetch\(|XMLHttpRequest|WebSocket/.test(code) || /from '(@supabase|livekit-client|expo-location|expo-notifications|expo-contacts|expo-sms)/.test(code)) problems.push(`practice SOS can reach outside the device: ${trail}`);
+  for (const [, from] of code.matchAll(/(?:from |import\()'(@\/[^']+|\.[^']+)'/g)) {
+    const base = from.startsWith('@/') ? join(root, 'src', from.slice(2)) : join(file, '..', from);
+    const next = [`${base}.tsx`, `${base}.ts`, join(base, 'index.ts')].find(existsSync);
+    if (next) follow(next, `${trail} > ${relative(join(root, 'src'), next)}`);
+  }
+};
+const practice = join(root, 'src/screens/PracticeSosScreen.tsx');
+if (existsSync(practice)) follow(practice, 'PracticeSosScreen.tsx');
+
+const demoWords = ['Aanya', 'Vikram', 'Mumbai-Lonavala', 'Simulated alert'];
 const realWords = ['supabase', 'save_trip', 'call_heartbeat', 'livekit'];
 for (const [dir, words, what] of [['dist-app', demoWords, 'demo data'], ['dist', realWords, 'the real backend']]) {
   const files = walk(join(root, dir)).filter((f) => f.endsWith('.js'));

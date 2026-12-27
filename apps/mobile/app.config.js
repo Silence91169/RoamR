@@ -50,6 +50,8 @@ module.exports = {
         '@react-native-community/datetimepicker',
       ]),
     ],
+    // Expo needs this to send notifications to phones.
+    ...(process.env.EAS_PROJECT_ID && !demo && { extra: { eas: { projectId: process.env.EAS_PROJECT_ID } } }),
     experiments: { typedRoutes: false },
   },
 };
