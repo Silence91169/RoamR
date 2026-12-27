@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "RoamR",
+    "slug": "roamr",
+    "scheme": "roamr",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0F1923",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.roamr.mobile"
+    },
+    "android": {
+      "package": "app.roamr.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#1DBEFC",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
