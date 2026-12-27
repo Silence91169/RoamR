@@ -3,7 +3,7 @@
 27 December 2026. **Verified** means a test did it with real test accounts, on the local copy of the backend.
 **Built** means written, not tried where it matters. **Blocked** names what is missing.
 
-The hosted database does not have these tables yet, so nobody can sign up for the real app today. The public demo works without an account.
+The hosted database has the app's tables, but the server functions, keys, sign-in email and web app are not set up yet, so nobody can sign up for the real app today. The public demo works without an account.
 
 | Area | State | Checked by, or missing |
 | --- | --- | --- |
@@ -41,8 +41,9 @@ The hosted database does not have these tables yet, so nobody can sign up for th
 | Moderation | Built | Reports are stored. Someone must read them, see `privacy-and-retention.md` |
 | Android app | Built | A release build for 64-bit phones succeeds and asks for the microphone, location and notifications. Nobody has installed it on a phone |
 | iPhone app | Built | The native project generates. Needs a Mac or EAS, and an Apple account |
-| Hosted database | Blocked | Approval in Supabase, or `supabase db push`. See `setup.md` |
-| Hosted web app | Blocked | The hosted database first |
+| Hosted database | Verified | Applied on 27 December 2026. Tables, rules, functions and grants match the tested local copy, and the waitlist kept its row |
+| Hosted server functions | Blocked | Deploying them, then the openrouteservice and LiveKit keys |
+| Hosted web app | Blocked | Sign-in email, the place search key and a separate Vercel project |
 
 ## Before opening to the public
 

@@ -40,7 +40,8 @@ The tests refuse to run against anything but this machine.
 
 ## Hosted database
 
-Project `roamr` (`izhvnotgntofxtspaptt`, Mumbai). It already holds the website's waitlist, which these migrations do not touch.
+Project `roamr` (`izhvnotgntofxtspaptt`, Mumbai). It holds the website's waitlist and, since 27 December 2026, all six
+app migrations. Their file names carry the versions recorded there. For later migrations:
 
 ```bash
 npx supabase link --project-ref izhvnotgntofxtspaptt
