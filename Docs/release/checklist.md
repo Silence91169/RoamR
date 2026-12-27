@@ -39,7 +39,7 @@ The hosted database does not have these tables yet, so nobody can sign up for th
 | Delete account | Verified | `backend` |
 | Automatic clean-up of old data | Built | Runs every minute locally. No test waits for the limits |
 | Moderation | Built | Reports are stored. Someone must read them, see `privacy-and-retention.md` |
-| Android app | Built, build blocked | The native project generates and RoamR's own native module compiles. The full build needs a machine that can reach jitpack.io |
+| Android app | Built | A release build for 64-bit phones succeeds and asks for the microphone, location and notifications. Nobody has installed it on a phone |
 | iPhone app | Built | The native project generates. Needs a Mac or EAS, and an Apple account |
 | Hosted database | Blocked | Approval in Supabase, or `supabase db push`. See `setup.md` |
 | Hosted web app | Blocked | The hosted database first |
