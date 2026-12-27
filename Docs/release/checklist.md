@@ -20,7 +20,7 @@ The hosted database does not have these tables yet, so nobody can sign up for th
 | Exact position: opt in, crew only, server stops it on stop, removal and trip end | Verified | `backend`, `app-crew` |
 | Around Me: off by default, area only, says why someone is shown | Verified | `backend`, `app-crew` |
 | Position age and stale or offline state | Verified | `backend` |
-| Map pictures | Built | OpenFreeMap could not be reached from the test machine. The fallback was seen instead |
+| Map pictures, light and dark, with credits | Verified | Seen in Chromium with OpenFreeMap |
 | One-to-one call: ring, answer, decline, missed, mute, end, microphone refused | Verified | `voice`, `app-voice` |
 | Blocked and unconnected people cannot call | Verified | `voice`, `app-crew` |
 | Five people in a crew call: late join, open the map, leave, lose the network and return | Verified | `app-voice`, five browsers with sound measured both ways |

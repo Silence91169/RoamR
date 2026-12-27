@@ -68,6 +68,8 @@ export function TripMap({ route, pins = [], areas, show, onPick, inset = { top: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme.dark]);
 
+  // The map's licences need their credit in view, so keep it above whatever covers the bottom of the map.
+  useEffect(() => { map?.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right')?.style.setProperty('bottom', `${inset.bottom}px`); }, [map, inset.bottom]);
   useEffect(() => { (map?.getSource('route') as Gl.GeoJSONSource | undefined)?.setData(lineOf(route)); }, [map, route]);
   useEffect(() => { (map?.getSource('areas') as Gl.GeoJSONSource | undefined)?.setData(areasOf(areas)); }, [map, areas]);
 
