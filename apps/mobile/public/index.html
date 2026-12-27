@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RoamR app demo</title>
+    <meta name="description" content="Try the RoamR travel app with sample data." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0F1923" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="RoamR" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <style>
+      html { color-scheme: dark; }
+      html, body { height: 100%; margin: 0; background: #0f1923; overscroll-behavior: none; }
+      * { scrollbar-width: thin; scrollbar-color: rgba(130, 150, 170, 0.45) transparent; }
+      body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; height: 100dvh; flex: 1; user-select: none; -webkit-user-select: none; }
+      input { user-select: text; -webkit-user-select: text; outline-offset: -2px; }
+      input:focus { outline: 2px solid #1dbefc; }
+      [role='button']:focus-visible, [role='tab']:focus-visible { outline: 2px solid #1dbefc; outline-offset: 2px; }
+      /* Shown while the app downloads; matches the in-app splash so there is no jump. */
+      #boot { margin: auto; text-align: center; font-family: -apple-system, system-ui, Roboto, sans-serif; }
+      #boot b { display: block; margin-top: 12px; font-size: 36px; line-height: 44px; letter-spacing: -1px; color: #fff; }
+      #boot span { font-size: 12px; line-height: 24px; letter-spacing: 1.5px; color: #1dbefc; }
+      #boot svg { display: block; margin: auto; }
+    </style>
+  </head>
+  <body>
+    <noscript>The RoamR demo needs JavaScript.</noscript>
+    <div id="root">
+      <div id="boot">
+        <svg width="180" height="173" viewBox="0 4 100 100" aria-hidden="true">
+          <path fill="#1DBEFC" d="M50 8a40 40 0 1 0 0 80 40 40 0 0 0 0-80M50 100 35 72h30z" />
+          <circle cx="50" cy="44" r="27" fill="#0F1923" />
+          <g fill="#fff"><circle cx="41" cy="40" r="5" /><circle cx="59" cy="40" r="5" /></g>
+          <g fill="#0F1923"><circle cx="42" cy="41" r="2.5" /><circle cx="60" cy="41" r="2.5" /></g>
+          <path d="M40 52Q50 61 60 52" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <b>ROAMR</b><span>TRAVEL TOGETHER.</span>
+      </div>
+    </div>
+  </body>
+</html>
