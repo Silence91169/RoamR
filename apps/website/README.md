@@ -30,7 +30,11 @@ The key can only add rows. Read the list in the Supabase dashboard.
 
 ## Images
 
-The only picture is the relief map in `public/assets`, in a desktop and a phone
-size. `Designs/website-map` has the scripts that draw it, and `lib/route.ts`,
+`demo-home.webp` and `demo-map.webp` are screenshots of the demo build of
+`apps/mobile` at 390x844, 2x. Retake them when those screens change. The demo's
+address is in `lib/demo.ts`, and the planned scope in
+`components/landing/FirstRelease.tsx`; keep it to what the app really does.
+
+The relief map comes in a desktop and a phone size. `Designs/website-map` has the scripts that draw it, and `lib/route.ts`,
 from OpenStreetMap roads and Terrain Tiles heights. Keep the credits in the
 footer. The site's earlier artwork is in `Designs/website-originals`.

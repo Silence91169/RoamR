@@ -8,9 +8,9 @@ const anek = Anek_Latin({
   axes: ["wdth"],
 });
 
-const title = "Roamr: travel together";
+const title = "Roamr: plan a trip with people going your way";
 const description =
-  "See travellers near you on the route, follow your group live on one map, and send an SOS when something goes wrong. Coming to Android and iPhone.";
+  "Plan a trip, find travellers taking the same road, and keep your crew on one map until everyone arrives. Try the demo while we build the app.";
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 

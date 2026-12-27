@@ -19,35 +19,35 @@ const stops = [
 const steps = [
   {
     where: "Bahang, 4 km from Manali",
-    title: "See who else is on the road",
-    text: "In solo mode, travellers going your way show up on your map. Tap someone to see where they’re headed, and say hello.",
+    title: "See who’s going your way",
+    text: "Turn on Around Me during a trip and travellers headed the same way show up. You’ll see roughly where they are, never the exact spot, and they’ll see the same of you.",
   },
   {
     where: "Kothi, 11 km",
-    title: "Keep your group in sight",
-    text: "Make a group and send your friends the link. Everyone who joins moves on the same map, so nobody has to call and ask how far back you are.",
+    title: "Keep your crew in sight",
+    text: "Send your friends a link to the trip. Everyone who agrees to share moves on the same map, so nobody has to ask how far back you are.",
   },
   {
     where: "Gulaba, 20 km",
     title: "Know where a phone went quiet",
-    text: "Say Aarav’s battery dies. The group can still see where Aarav was last, and how long ago that was.",
+    text: "Say Aarav’s battery dies. The crew can still see where Aarav was last, and how long ago that was.",
   },
   {
     where: "Marhi, 32 km",
-    title: "Call for help",
-    text: "One SOS button sends your live location to the contacts you trust and to travellers nearby.",
+    title: "Talk with the map open",
+    text: "Call one friend, or start a call the whole crew can join. If Aarav’s phone comes back, Aarav can join late.",
   },
   {
     where: "Rohtang Pass, 49 km",
-    title: "Get there together",
-    text: "Plan the route before you leave, share it with the group, and chat on the way up.",
+    title: "Tell them you made it",
+    text: "Check in when you arrive. Location sharing ends with the trip, and the route stays in your history.",
   },
 ];
 
 const strangers = [
-  { name: "Meera", at: 0.118, side: "left" },
-  { name: "Kabir", at: 0.036, side: "right" },
-  { name: "Zoya", at: 0.152, side: "right" },
+  { name: "Meera", at: 0.118 },
+  { name: "Kabir", at: 0.036 },
+  { name: "Zoya", at: 0.152 },
 ];
 
 const places = [
@@ -68,23 +68,30 @@ function Person({
   refer,
   note,
   hidden,
+  rough,
 }: {
   name: string;
-  color: string;
+  color?: string;
   side?: string;
   refer: (element: HTMLDivElement | null) => void;
   note?: string;
   hidden?: boolean;
+  /** Drawn as an area, because strangers never see an exact position. */
+  rough?: boolean;
 }) {
   return (
     <div
       ref={refer}
       className={`absolute transition-opacity duration-300 ${hidden ? "opacity-0" : ""}`}
     >
-      <span className={`absolute size-4 -translate-1/2 rounded-full border-2 border-white ${color}`} />
+      <span
+        className={`absolute -translate-1/2 rounded-full ${
+          rough ? "size-20 border-2 border-night/60 bg-night/25" : `size-4 border-2 border-white ${color}`
+        }`}
+      />
       <span
         className={`absolute -translate-y-1/2 rounded-sm bg-white px-1.5 pt-1 pb-0.5 text-sm leading-none font-semibold whitespace-nowrap ${
-          side === "left" ? "right-3.5" : "left-3.5"
+          rough ? "-translate-x-1/2" : side === "left" ? "right-3.5" : "left-3.5"
         }`}
       >
         {name}
@@ -229,8 +236,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
             <Person
               key={s.name}
               name={s.name}
-              side={s.side}
-              color="bg-night"
+              rough
               hidden={step > 1}
               refer={(element) => {
                 people.current[s.name] = element;
@@ -249,6 +255,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
           />
           <Person
             name="Isha"
+            note={step === 4 ? "on the crew call" : undefined}
             side="left"
             color="bg-[#534ab7]"
             hidden={step < 2}
@@ -262,14 +269,9 @@ export default function Journey({ children }: { children: React.ReactNode }) {
             }}
             className="absolute"
           >
-            {step === 4 ? (
-              <span className="absolute -translate-1/2">
-                <span className="sos-ring block size-36 rounded-full border-4 border-trail bg-trail/25" />
-              </span>
-            ) : null}
             <span className="absolute size-6 -translate-1/2 rounded-full border-[3px] border-white bg-sky" />
             <span className="absolute left-4 -translate-y-1/2 rounded-sm bg-night px-1.5 pt-1 pb-0.5 text-sm leading-none font-semibold whitespace-nowrap text-white">
-              {step === 4 ? "You, SOS sent" : "You"}
+              {step === 4 ? "You, on the crew call" : "You"}
             </span>
           </div>
         </div>
