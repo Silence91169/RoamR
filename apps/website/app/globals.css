@@ -1,25 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Colours come from Docs/brand-tokens.md. */
+@theme {
+  --color-night: #0f1923;
+  --color-sky: #1dbefc;
+  --color-trail: #ff6b35;
+  --color-ink-soft: #46525d;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-plus-jakarta);
+  --font-sans: var(--font-anek), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  color-scheme: light;
+}
 
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+  background: #fff;
+  color: var(--color-night);
+}
+
+h1,
+h2 {
+  font-stretch: 78%;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-night);
+  outline-offset: 3px;
+}
+
+/* The map is larger than its frame; Journey.tsx slides it to follow the road. */
+.map-frame {
+  container-type: size;
+  --zoom: 1.6;
+}
+
+.map-sheet {
+  --w: max(100cqw * var(--zoom), 80cqh);
+  --h: calc(var(--w) * 1.25);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  transform: translate(
+    clamp(100cqw - var(--w), 50cqw - var(--x) * var(--w), 0px),
+    clamp(100cqh - var(--h), 50cqh - var(--y) * var(--h), 0px)
+  );
+}
+
+.map-label {
+  position: absolute;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 5px #fff,
+    0 0 8px #fff;
+}
+
+@media (min-width: 1024px) {
+  .map-frame {
+    --zoom: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

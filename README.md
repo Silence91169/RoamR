@@ -27,6 +27,7 @@ roamr/
 │   └── website/    # Landing page
 ├── supabase/       # Database migrations and server functions
 ├── tests/          # Access rules, calls and the app itself, with real accounts
+├── Designs/        # Sources for the website map and pictures
 └── Docs/           # Design briefs, and release/ for setup and status
 ```
 

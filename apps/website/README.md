@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Roamr website
 
-## Getting Started
-
-First, run the development server:
+The landing page, built with Next.js 15, React 19 and Tailwind CSS 4.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev    # http://localhost:3000
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Hosting
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Vercel project `roam-r` builds this folder. Pushes to `main` go to
+production; other branches get a preview.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Waitlist
 
-## Learn More
+Emails go to the `waitlist` table created by
+`supabase/migrations/20261227000000_waitlist.sql`. Set both variables in Vercel
+and redeploy, because the page is built statically:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`), never the secret key |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Without them the page says that sign-ups open soon and shows no form.
+The key can only add rows. Read the list in the Supabase dashboard.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Images
 
-## Deploy on Vercel
+`demo-home.webp` and `demo-map.webp` are screenshots of the demo build of
+`apps/mobile` at 390x844, 2x. Retake them when those screens change. The demo's
+address is in `lib/demo.ts`, and the planned scope in
+`components/landing/FirstRelease.tsx`; keep it to what the app really does.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The relief map comes in a desktop and a phone size. `Designs/website-map` has the scripts that draw it, and `lib/route.ts`,
+from OpenStreetMap roads and Terrain Tiles heights. Keep the credits in the
+footer. The site's earlier artwork is in `Designs/website-originals`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The four road photos are from Wikimedia Commons under CC BY-SA. Their authors,
+licences and source pages are in `components/landing/RoadPhotos.tsx`; keep the
+credit under each photo.
