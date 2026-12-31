@@ -1,9 +1,12 @@
 # RoamR first release checklist
 
-27 December 2026. **Verified** means a test did it with real test accounts, on the local copy of the backend.
+31 December 2026. **Verified** means a test did it with real test accounts, on the local copy of the backend.
 **Built** means written, not tried where it matters. **Blocked** names what is missing.
 
-The hosted database has the app's tables, but the server functions, keys, sign-in email and web app are not set up yet, so nobody can sign up for the real app today. The public demo works without an account.
+The hosted database and the four Edge Functions are deployed. The public demo
+works without an account. Public sign-in, routing, hosted voice and the
+authenticated Vercel project still need a hosted smoke test before the launch
+link is enabled.
 
 | Area | State | Checked by, or missing |
 | --- | --- | --- |
@@ -15,6 +18,8 @@ The hosted database has the app's tables, but the server functions, keys, sign-i
 | Real place search and routes | Blocked | openrouteservice key. Tests use a stand-in |
 | Invite-only trips never appear in Find | Verified | `backend`, `app-crew` |
 | Request, approve, then see the meetup; RSVP | Verified | `backend`, `app-crew` |
+| Discoverable invite links also require approval | Verified | `backend`; migration applied to hosted Supabase |
+| Trip budget, expenses and crew splits | Verified locally | `backend`, `app-spending`; hosted migration pending |
 | Expired and revoked invites say why | Verified | `backend`; revoked also in `app-plan` |
 | Crew and direct chat, trip and place cards, mute, unread | Verified | `backend`, `app-plan`, `app-access` |
 | Exact position: opt in, crew only, server stops it on stop, removal and trip end | Verified | `backend`, `app-crew` |
@@ -38,11 +43,11 @@ The hosted database has the app's tables, but the server functions, keys, sign-i
 | Screen readers | Built | Try VoiceOver and TalkBack |
 | Delete account | Verified | `backend` |
 | Automatic clean-up of old data | Built | Runs every minute locally. No test waits for the limits |
-| Moderation | Built | Reports are stored. Someone must read them, see `privacy-and-retention.md` |
+| Moderation | Verified locally | Verified allowlist, list and review. The selected hosted address still needs email verification |
 | Android app | Built | A release build for 64-bit phones succeeds and asks for the microphone, location and notifications. Nobody has installed it on a phone |
 | iPhone app | Built | The native project generates. Needs a Mac or EAS, and an Apple account |
 | Hosted database | Verified | Applied on 27 December 2026. Tables, rules, functions and grants match the tested local copy, and the waitlist kept its row |
-| Hosted server functions | Blocked | Deploying them, then the openrouteservice and LiveKit keys |
+| Hosted server functions | Deployed | Routing, LiveKit and scheduled job configuration still need production verification |
 | Hosted web app | Blocked | Sign-in email, the place search key and a separate Vercel project |
 
 ## Before opening to the public

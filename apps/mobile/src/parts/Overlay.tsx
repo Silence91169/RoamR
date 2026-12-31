@@ -12,9 +12,20 @@ import { Toast } from './Toast';
 export function Overlay({ nested, ...props }: { open: boolean; title: string; onClose: () => void; footer?: ReactNode; nested?: boolean; children: ReactNode }) {
   const ringing = useCall((s) => s.incoming?.id);
   const close = useRef(props.onClose);
+  const trigger = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
   close.current = props.onClose;
+  if (Platform.OS === 'web' && typeof document !== 'undefined' && props.open && !wasOpen.current) {
+    // Save focus before the browser modal moves it inside the sheet.
+    const focused = document.activeElement;
+    trigger.current = focused instanceof HTMLElement ? focused : null;
+  }
+  wasOpen.current = props.open;
+  const restoreFocus = () => {
+    if (!wasOpen.current && trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
+  };
   // A ringing call is shown under modals, so make way for it.
   useEffect(() => { if (ringing) close.current(); }, [ringing]);
   if (Platform.OS !== 'web' && !nested) return <Sheet {...props} />;
-  return <Modal visible={props.open} transparent animationType="none" onRequestClose={props.onClose}><Sheet {...props} /><Toast /></Modal>;
+  return <Modal visible={props.open} transparent animationType="none" onRequestClose={props.onClose} onDismiss={restoreFocus}><Sheet {...props} /><Toast /></Modal>;
 }

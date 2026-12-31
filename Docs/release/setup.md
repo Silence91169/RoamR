@@ -5,7 +5,9 @@ Two apps come out of `apps/mobile`: the real app and the demo. They share compon
 
 ## Run everything locally
 
-You need Node 22, Docker and Chromium for Playwright.
+You need Node 22 or later, Docker and Chromium for Playwright. In `tests`, run
+`npm ci` and `npx playwright install chromium`, or set
+`ROAMR_CHROMIUM_EXECUTABLE` to your installed Chromium executable.
 
 ```bash
 npx supabase@latest start                      # from the repo root; applies supabase/migrations
@@ -40,21 +42,14 @@ The tests refuse to run against anything but this machine.
 
 ## Hosted database
 
-Project `roamr` (`izhvnotgntofxtspaptt`, Mumbai). It holds the website's waitlist and, since 27 December 2026, all six
-app migrations. Their file names carry the versions recorded there. For later migrations:
+Project `roamr` (`izhvnotgntofxtspaptt`, Mumbai). It holds the waitlist and the
+app schema, including the invite approval and moderation migration. The
+corresponding files use the versions recorded in the hosted project. For later migrations:
 
 ```bash
 npx supabase link --project-ref izhvnotgntofxtspaptt
 npx supabase db push --dry-run                 # read the list before going on
 npx supabase db push
-```
-
-If it complains that migration `20261227071944` is missing here, that is the waitlist. It was applied from the
-website branch, where the same file is numbered `20261227000000`. Once that branch is merged, tell Supabase they are the same:
-
-```bash
-npx supabase migration repair --status reverted 20261227071944
-npx supabase migration repair --status applied 20261227000000
 ```
 
 Then, in the Supabase dashboard:
@@ -86,9 +81,31 @@ In LiveKit Cloud, add the webhook `https://izhvnotgntofxtspaptt.supabase.co/func
 
 ## Web app
 
-Make a second Vercel project next to the demo's. Root `apps/mobile`, build `npm run build:app`, output `dist-app`.
-Do not reuse the demo's project: its `vercel.json` builds the demo. Set the `EXPO_PUBLIC_` variables from
-`apps/mobile/.env.example`. They are public. The build adds its own security headers from `vercel.app.json`.
+Use a separate Vercel project for the authenticated web app, with root `apps/mobile`.
+Set `ROAMR_VERCEL_MODE=app` on that project and set the public variables from
+`apps/mobile/.env.example`. Keep the demo project in its default demo mode.
+Both use `npm run build:vercel` and serve `dist`. The real export also remains in
+`dist-app` locally for testing. Confirm the project's Build and Output settings
+match the repository's `vercel.json`.
+
+Verify a real email code, route search, an individual call and a crew call using
+the hosted project. Set `ROAMR_WEB_APP_URL` on the marketing site after those
+checks pass, then redeploy the site.
+
+## Moderation
+
+The moderation queue uses the signed-in account's verified email. Add the
+owner-approved address through an authorized SQL editor after applying the
+migrations. Keep the address out of client builds and public configuration.
+
+```sql
+insert into private.moderators (email) values ('<verified admin email>')
+on conflict (email) do nothing;
+```
+
+After the owner signs in, open **You → Moderation** to review reports. Remove the
+allowlist row when access should end. Reviewed reports follow the existing
+report-retention policy.
 
 ## Phones
 

@@ -74,7 +74,7 @@ test('keyboard alone: visible focus, sheets hold it, Escape closes', async () =>
   for (let i = 0; i < 12; i++) { await s.page.keyboard.press('Tab'); assert.ok(await s.page.evaluate(() => !!document.activeElement.closest('[role=dialog]')), 'focus stays in the sheet'); }
   await s.page.keyboard.press('Escape');
   await s.gone('Check in on arrival');
-  assert.equal(await s.page.evaluate(() => document.activeElement.ariaLabel), 'I have arrived', 'focus goes back');
+  await s.page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'I have arrived', undefined, { timeout: 2000 });
   await s.close();
 });
 

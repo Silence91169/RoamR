@@ -21,7 +21,7 @@ address after public sign-in, routing and voice have passed a hosted smoke test.
 ## Waitlist
 
 Emails go to the `waitlist` table created by
-`supabase/migrations/20261227000000_waitlist.sql`. Set both variables in Vercel
+`supabase/migrations/20261227071944_waitlist.sql`. Set both variables in Vercel
 and redeploy, because the page is built statically:
 
 | Variable | Value |

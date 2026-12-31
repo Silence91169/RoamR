@@ -70,5 +70,7 @@ const copy: Record<string, string> = {
   invite_closed: 'This trip has ended or was canceled.',
   invite_invalid: 'This invite link does not work. Check that you copied all of it.',
   name_required: 'Add the name people will see.',
+  bad_amount: 'Enter a description and an amount between ₹0.01 and ₹10,00,000.',
+  expense_limit: 'This trip has reached its expense limit.',
 };
 export const explain = (e: unknown) => (e instanceof ApiError && copy[e.code]) || 'Something went wrong on our side. Try again in a moment.';

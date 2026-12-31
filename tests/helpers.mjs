@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 export const URL_ = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-if (!/127\.0\.0\.1|localhost/.test(URL_)) throw new Error('These tests create accounts. Run them against a local stack only.');
+if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(URL_).hostname)) throw new Error('These tests create accounts. Run them against a local stack only.');
 // The fixed keys every local Supabase stack uses.
 export const PUBLISHABLE = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 const SECRET = 'sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz';
@@ -55,7 +55,10 @@ export async function trip(owner, more, upTo = 'upcoming') {
 }
 export async function join(owner, tripId, ...people) {
   const { token } = await owner.call('create_invite', { trip: tripId });
-  for (const p of people) await p.call('accept_invite', { token });
+  for (const p of people) {
+    const joined = await p.call('accept_invite', { token });
+    if (joined === null) await owner.call('answer_request', { trip: tripId, who: p.id, approve: true });
+  }
   return token;
 }
 export async function connect(a, b) {

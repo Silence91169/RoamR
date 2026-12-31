@@ -59,6 +59,7 @@
     "build:demo": "rm -rf public/map && APP_MODE=demo expo export -p web --clear",
     "map": "node scripts/copy-map-worker.mjs",
     "build:app": "npm run map && expo export -p web --output-dir dist-app --clear && node scripts/finish-app-build.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs",
     "demo": "APP_MODE=demo expo start --web",
     "check:isolation": "node scripts/check-isolation.mjs",
     "typecheck": "tsc --noEmit"

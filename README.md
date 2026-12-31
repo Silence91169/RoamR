@@ -33,5 +33,7 @@ roamr/
 
 Start with [Docs/release/setup.md](Docs/release/setup.md). What works and what is missing: [Docs/release/checklist.md](Docs/release/checklist.md).
 
-## Private repo
-This is a private repository. Do not share access without permission.
+## Configuration
+
+Keep production credentials in the hosting dashboards. The repository contains
+example environment files and disposable local test settings.

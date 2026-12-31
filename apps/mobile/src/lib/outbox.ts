@@ -36,10 +36,28 @@ const done = new Set<(item: Item, result: unknown) => void>();
 export const onSent = (fn: (item: Item, result: unknown) => void) => { done.add(fn); return () => void done.delete(fn); };
 
 let running: Promise<void> | null = null;
+let requested = false;
+
 export function flush() {
-  running ??= run().finally(() => { running = null; });
+  if (running) {
+    // A reconnect can arrive before the failed offline request finishes.
+    requested = true;
+    return running;
+  }
+  running = drain().finally(() => {
+    running = null;
+    if (requested) void flush();
+  });
   return running;
 }
+
+async function drain() {
+  do {
+    requested = false;
+    await run();
+  } while (requested);
+}
+
 async function run() {
   // In order, one at a time, so messages arrive in the order they were written.
   for (;;) {

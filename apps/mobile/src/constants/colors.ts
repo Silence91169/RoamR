@@ -31,12 +31,12 @@ export type Theme = {
 
 export const darkTheme: Theme = {
   dark: true,
-  bg: brand.deepNight,
-  surface: '#1A2838',
-  raised: '#26384C',
+  bg: '#0D0D0F',
+  surface: '#18181C',
+  raised: '#232329',
   text: '#FFFFFF',
-  sub: '#A9B6C4',
-  border: 'rgba(255,255,255,0.10)',
+  sub: '#B6B6BF',
+  border: 'rgba(255,255,255,0.08)',
   link: brand.roamrBlue,
   alert: '#FF8A5E',
   live: '#3DD6A2',

@@ -7,7 +7,7 @@ import { person, wait } from './helpers.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 export const APP = process.env.APP_URL ?? 'http://127.0.0.1:8081';
-if (!/127\.0\.0\.1|localhost/.test(APP)) throw new Error('These tests create accounts. Run them against a local build only.');
+if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(APP).hostname)) throw new Error('These tests create accounts. Run them against a local build only.');
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
@@ -29,7 +29,10 @@ function voice() {
 }
 
 /** With `mic`, every page has a working microphone and says yes to the browser's question. */
-export const launch = (mic = true) => chromium.launch({ args: mic ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${voice()}`, '--autoplay-policy=no-user-gesture-required'] : [] });
+export const launch = (mic = true) => chromium.launch({
+  executablePath: process.env.ROAMR_CHROMIUM_EXECUTABLE,
+  args: mic ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${voice()}`, '--autoplay-policy=no-user-gesture-required'] : [],
+});
 
 export async function screen(browser, who, { path = '/home', at, ...options } = {}) {
   const context = await browser.newContext({

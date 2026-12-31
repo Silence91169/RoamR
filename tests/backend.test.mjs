@@ -6,6 +6,54 @@ let asha, ben, cy, dev;
 before(async () => { [asha, ben, cy, dev] = await Promise.all(['Asha', 'Ben', 'Cy', 'Dev'].map(person)); });
 const fails = (p, message) => assert.rejects(p, { message });
 
+test('discoverable invite links request approval without revealing the trip', async () => {
+  const t = await trip(asha, { visibility: 'discoverable' });
+  const invite = await asha.call('create_invite', { trip: t.id, uses_allowed: 1 });
+  const preview = await ben.call('peek_invite', { token: invite.token });
+  assert.equal(preview.approval_required, true);
+  assert.equal(preview.trip_id, null);
+  assert.equal(JSON.stringify(preview).includes('Secret tea stall'), false);
+  assert.equal(await ben.call('accept_invite', { token: invite.token }), null);
+  assert.equal(await ben.call('accept_invite', { token: invite.token }), null);
+  assert.equal((await ben.call('peek_invite', { token: invite.token })).my_state, 'requested');
+  const { data: hidden } = await ben.db.from('trips').select('meetup').eq('id', t.id);
+  assert.deepEqual(hidden, []);
+  await asha.call('answer_request', { trip: t.id, who: ben.id, approve: true });
+  assert.equal(await ben.call('accept_invite', { token: invite.token }), t.id);
+  const { data: visible } = await ben.db.from('trips').select('meetup').eq('id', t.id);
+  assert.equal(visible[0].meetup.label, 'Secret tea stall');
+});
+
+test('crew spending preserves the full amount and checks membership and ownership', async () => {
+  const t = await trip(asha);
+  await join(asha, t.id, ben, cy);
+  await asha.call('set_trip_budget', { trip: t.id, budget: 50000 });
+  await fails(ben.call('set_trip_budget', { trip: t.id, budget: 1 }), 'not_found');
+  const item = { trip: t.id, expense: id(), title: 'Fuel', amount: 10001, split_crew: true };
+  await ben.call('add_trip_expense', item);
+  await ben.call('add_trip_expense', item);
+  await fails(dev.call('add_trip_expense', { ...item, expense: id() }), 'not_found');
+  await fails(dev.call('trip_spending', { trip: t.id }), 'not_found');
+  await fails(asha.call('remove_trip_expense', { trip: t.id, expense: item.expense }), 'not_found');
+  const spending = await asha.call('trip_spending', { trip: t.id });
+  assert.equal(spending.budget, 50000);
+  assert.equal(spending.total, 10001);
+  assert.equal(spending.expenses.length, 1);
+  assert.deepEqual(spending.expenses[0].shares.map((s) => s.paise).sort(), [3333, 3334, 3334]);
+  assert.equal(spending.expenses[0].shares.filter((s) => s.mine).length, 1);
+  await ben.call('remove_trip_expense', { trip: t.id, expense: item.expense });
+  assert.equal((await cy.call('trip_spending', { trip: t.id })).total, 0);
+});
+
+test('ordinary members cannot read or review moderation reports', async () => {
+  await asha.call('report_person', { other: ben.id, why: 'spam', details: 'Test report' });
+  assert.equal(await asha.call('can_moderate'), false);
+  await fails(asha.call('open_reports'), 'not_found');
+  await fails(asha.call('review_report', { report: id() }), 'not_found');
+  const { error } = await anon.rpc('open_reports');
+  assert.ok(error);
+});
+
 test('a trip with two stops is saved once, reloads, and refuses stale edits', async () => {
   const body = tripBody(), mutation = id();
   const [a] = [await asha.call('save_trip', { trip: body, mutation })];

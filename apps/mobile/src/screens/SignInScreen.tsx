@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as ExpoLinking from 'expo-linking';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
@@ -28,6 +28,7 @@ export function SignInScreen() {
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [problem, setProblem] = useState<string>();
 
   useEffect(() => {
@@ -37,12 +38,21 @@ export function SignInScreen() {
   }, [wait]);
 
   const run = async (work: () => PromiseLike<{ error: Parameters<typeof words>[0] | null }>) => {
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setBusy(true);
     setProblem(undefined);
-    const { error } = await work();
-    setBusy(false);
-    if (error) setProblem(words(error));
-    return !error;
+    try {
+      const { error } = await work();
+      if (error) setProblem(words(error));
+      return !error;
+    } catch {
+      setProblem('Sign-in did not finish. Check your connection and try again.');
+      return false;
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   };
   const address = email.trim();
   const sendCode = async () => {

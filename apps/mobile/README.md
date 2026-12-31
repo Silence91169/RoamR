@@ -26,8 +26,8 @@ npm run typecheck
 
 ## Design
 
-- Titles, place names and distances use Overpass, a typeface based on highway
-  signs (`assets/fonts`, OFL). Reading text uses the system font.
+- The app and landing page use Anek Latin (`assets/fonts`, OFL). App headings
+  use a condensed cut matching the landing page. Numerical summaries use tabular figures.
 - A trip is a green direction sign everywhere it appears.
 - Blue is for actions and you. Orange is only for SOS and removing things. Purple is your crew,
   teal blue is other travelers, grey is offline.

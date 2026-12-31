@@ -14,7 +14,7 @@ import { ago, clock, count, dayOf, duration, km, modes, tripWhen, zoneName } fro
 import { newId } from '@/lib/id';
 import { announce } from '@/lib/live';
 import { useLocation } from '@/lib/location';
-import { onSent, send, useOutbox } from '@/lib/outbox';
+import { onSent, retry, send, useOutbox } from '@/lib/outbox';
 import { useChats, useMembers, useTrip, useTrusted, type SavedTrip } from '@/lib/queries';
 import { copyInvite, inviteLink, shareInvite } from '@/lib/share';
 import { supabase } from '@/lib/supabase';
@@ -128,6 +128,9 @@ function Detail({ trip: t, mine, saved }: { trip: SavedTrip; mine: boolean; save
       </Section>
 
       {!!t.plan_note && <Section title="Plan"><Txt>{t.plan_note}</Txt></Section>}
+      {t.version > 0 && (live || t.status === 'completed') && (
+        <Row icon="flag" title="Trip spending" sub="Budget, expenses and crew splits" onPress={() => router.push(`/trip/${t.id}/spending`)} />
+      )}
 
       {t.version > 0 && (
         <Section title={count(crew.length, 'person', 'people')} action={mine && live ? <Invites trip={t} /> : undefined}>
@@ -181,7 +184,9 @@ function Invites({ trip }: { trip: SavedTrip }) {
     <>
       <TextAction label="Invite people" onPress={() => { setLink(undefined); setOpen(true); }} />
       <Overlay nested open={open} title="Invite people" onClose={() => setOpen(false)}>
-        <Txt c="sub">Anyone with the link can join, without asking you. Before joining they see the trip name, the towns, the date and your name.</Txt>
+        <Txt c="sub">{trip.visibility === 'discoverable'
+          ? 'Anyone with the link can ask to join. You approve or decline each request.'
+          : 'Anyone with the link can join. Share it with the people you want on this trip.'} Before joining, they see the trip name, towns, date and your name.</Txt>
         <Choice label="Link works for" value={hours} onChange={setHours} options={[{ value: '24', label: '1 day' }, { value: '168', label: '7 days' }, { value: '720', label: '30 days' }]} />
         <Button label="Create and share a link" icon="link" onPress={make} />
         {link && (
@@ -220,6 +225,7 @@ export function CheckIn({ trip, self }: { trip: SavedTrip; self: Member }) {
     send({ id: `checkin:${id}`, fn: 'check_in', args: { checkin: id, trip: trip.id, tell_crew: crew, contacts: chosen } });
   };
   if (waiting && !waiting.failed) return <Note icon="refresh">Your arrival will be sent when you are online. Nobody has been told yet.</Note>;
+  if (waiting?.failed) return <Note tone="alert" action="Try again" onPress={() => retry(waiting.id)}>Your check-in could not be sent.</Note>;
   if (sent) {
     const seen = sent.people.filter((p) => p.seen_at).length;
     return <Note icon="check">You checked in {ago(sent.created_at)}. {sent.people.length ? `Sent to ${count(sent.people.length, 'person', 'people')} in the app, seen by ${seen}.` : 'You chose to tell nobody.'}</Note>;

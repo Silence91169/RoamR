@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Txt } from '@/components/Txt';
 import { rpc } from '@/lib/api';
 import { config } from '@/lib/config';
-import { put } from '@/lib/data';
+import { put, useData } from '@/lib/data';
 import { modes } from '@/lib/format';
 import { useOutbox } from '@/lib/outbox';
 import { pushState, pushSupported, turnPushOn, type PushState } from '@/lib/push';
@@ -30,6 +30,7 @@ export function YouScreen() {
   const { profile, me } = useSession();
   const asking = usePeople(me).data?.filter((p) => p.state === 'asking').length ?? 0;
   const prefs = usePrefs();
+  const moderator = useData<boolean>('can-moderate', () => rpc('can_moderate'), { volatile: true });
   const [push, setPush] = useState<PushState>();
   const { appearance, setAppearance } = useAppearance();
   const waiting = useOutbox((s) => s.items.length);
@@ -60,11 +61,13 @@ export function YouScreen() {
         <Row icon="route" title="Past trips" onPress={() => router.push('/history')} />
         <Row icon="shield" title="Trusted contacts" onPress={() => router.push('/trusted')} />
         <Row icon="flag" title="Practice SOS" sub="A rehearsal. RoamR cannot send real alerts yet." onPress={() => router.push('/practice-sos')} />
+        {moderator.data === true && !moderator.error && <Row icon="shield" title="Moderation" sub="Review traveler reports" onPress={() => router.push('/moderation')} />}
       </View>
       <Section title="Notifications">
         {push === 'off' && <Note icon="bell" action="Turn on" onPress={() => turnPushOn().then(setPush)}>Notifications on this phone are off, so calls and messages reach you only while RoamR is open.</Note>}
         {push === 'denied' && <Note icon="bell" action="Open settings" onPress={() => openMicSettings?.()}>Notifications are blocked in your phone’s settings.</Note>}
         {(push === 'unavailable' || !pushSupported) && <Note icon="bell">{pushSupported ? 'This build cannot receive phone notifications.' : 'In a browser, RoamR can only notify you while it is open.'}</Note>}
+        {Platform.OS === 'web' && <Txt v="small" c="sub">Locked-screen calling and background ringing are coming to the mobile app.</Txt>}
         <View>{p && kinds.map((k) => <Toggle key={k.key} label={k.label} sub={k.sub} value={p[k.key]} onChange={(v) => change(k.key, v)} />)}</View>
       </Section>
       <Section title="Appearance">

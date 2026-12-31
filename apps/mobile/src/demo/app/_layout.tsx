@@ -1,4 +1,3 @@
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -8,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Overlays } from '@/demo/components/Overlays';
 import { brand } from '@/constants/colors';
+import { useBrandFonts } from '@/hooks/useBrandFonts';
 import { useTheme } from '@/hooks/useTheme';
 import { useApp } from '@/demo/store/useApp';
 
@@ -18,10 +18,7 @@ export default function RootLayout() {
   const { width, height } = useWindowDimensions();
   const tick = useApp((s) => s.tick);
   // Screens render straight away; the splash covers the moment before the fonts arrive.
-  useFonts({
-    'Overpass-Bold': require('../../../assets/fonts/Overpass-Bold.ttf'),
-    'Overpass-ExtraBold': require('../../../assets/fonts/Overpass-ExtraBold.ttf'),
-  });
+  useBrandFonts();
   useEffect(() => {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);

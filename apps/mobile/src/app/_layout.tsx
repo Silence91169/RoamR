@@ -1,4 +1,3 @@
-import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -6,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { brand } from '@/constants/colors';
+import { useBrandFonts } from '@/hooks/useBrandFonts';
 import { useTheme } from '@/hooks/useTheme';
 import '@/lib/network';
 import { followTaps, pushState } from '@/lib/push';
@@ -26,10 +25,7 @@ export default function RootLayout() {
   const { state, profile } = useSession();
   const first = (useSegments()[0] ?? 'index') as string;
   const path = usePathname();
-  useFonts({
-    'Overpass-Bold': require('../../assets/fonts/Overpass-Bold.ttf'),
-    'Overpass-ExtraBold': require('../../assets/fonts/Overpass-ExtraBold.ttf'),
-  });
+  useBrandFonts();
   const nav = useMemo(() => {
     const base = theme.dark ? DarkTheme : DefaultTheme;
     return { ...base, colors: { ...base.colors, background: theme.bg, card: theme.surface, text: theme.text, border: theme.border, primary: theme.link } };
@@ -57,8 +53,8 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider value={nav}>
           <StatusBar style={theme.dark ? 'light' : 'dark'} />
-          <View style={[styles.stage, { backgroundColor: theme.dark ? '#0A121A' : '#DCE8F1' }]}>
-            <View style={[styles.app, { backgroundColor: waiting ? brand.deepNight : theme.bg }]}>
+          <View style={[styles.stage, { backgroundColor: theme.dark ? '#09090B' : '#DCE8F1' }]}>
+            <View style={[styles.app, { backgroundColor: theme.bg }]}>
               {state === 'in' && profile && !named && first !== 'join' ? <ProfileEditScreen first /> : !waiting && (
                 <>
                   <CallBar />
