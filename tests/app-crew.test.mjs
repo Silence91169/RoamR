@@ -73,7 +73,9 @@ test('live map: nothing shared until asked, then crew sees it, then it stops', a
 });
 
 test('Around Me: off until turned on, shows an area and a reason, can lead to connecting', async () => {
-  const [a, b] = await Promise.all([person('Kabir'), person('Elif')]);
+  // Old nearby fixtures can still be visible if this test runs again before their share expires.
+  const label = id().slice(0, 8);
+  const [a, b] = await Promise.all([person(`Kabir ${label}`), person(`Elif ${label}`)]);
   const spot = { lat: 18.5 + Math.random() * 0.3, lng: 74 + Math.random() * 0.3 };
   const [ta] = await Promise.all([trip(a, {}, 'active'), trip(b, { visibility: 'discoverable' }, 'active').then(async (t) => {
     await b.call('start_sharing', { trip: t.id, what: 'nearby', hours: 2 });
@@ -85,15 +87,16 @@ test('Around Me: off until turned on, shows an area and a reason, can lead to co
   await s.page.getByRole('switch', { name: 'Around Me' }).click();
   await s.see('a square about 2 km wide', { exact: false });
   await s.tap('Turn on Around Me');
-  await s.see(/^Elif, about \d+ km away$/);
+  const nearby = new RegExp(`^${b.name}, about \\d+ km away$`);
+  await s.see(nearby);
   await s.see(/Going your way, about \d+% of your route, toward Lonavala/);
   await s.shot('around');
-  await s.page.getByText(/^Elif, about/).click();
+  await s.page.getByText(nearby).click();
   await s.tap('Connect');
-  await s.see('Elif will see your request.');
+  await s.see(`${b.name} will see your request.`);
   const other = await screen(browser, b, { path: '/people' });
   await other.tap('Accept');
-  await other.see('You and Kabir are connected.');
+  await other.see(`You and ${a.name} are connected.`);
   await other.shot('people');
   await Promise.all([s.close(), other.close()]);
 });
