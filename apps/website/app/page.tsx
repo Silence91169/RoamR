@@ -5,6 +5,7 @@ import Journey from "@/components/landing/Journey";
 import RoadPhotos from "@/components/landing/RoadPhotos";
 import WaitlistSection from "@/components/landing/WaitlistSection";
 import { DEMO_URL, primary } from "@/lib/demo";
+import { WEB_APP_URL } from "@/lib/web-app";
 
 export default function Home() {
   return (
@@ -27,20 +28,24 @@ export default function Home() {
             </h1>
             <p className="mt-6 max-w-[38ch] text-xl leading-snug text-ink-soft lg:text-2xl lg:leading-snug">
               Find travellers taking the same road, and keep your crew on one
-              map until everyone arrives. We’re building the app now, and the
-              demo is ready to try.
+              map until everyone arrives.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href={DEMO_URL} className={primary}>
-                Try the demo
+              <a href={WEB_APP_URL ?? DEMO_URL} className={primary}>
+                {WEB_APP_URL ? "Open the web app" : "Try the demo"}
               </a>
               <a
-                href="#waitlist"
+                href={WEB_APP_URL ? DEMO_URL : "#waitlist"}
                 className="rounded-md border-2 border-night px-6 pt-3.5 pb-3 text-lg leading-none font-semibold transition-colors hover:bg-night hover:text-white"
               >
-                Get early access
+                {WEB_APP_URL ? "Try the demo" : "Get early access"}
               </a>
             </div>
+            {!WEB_APP_URL && (
+              <p className="mt-4 text-sm font-semibold text-ink-soft">
+                Web app coming soon
+              </p>
+            )}
             <p className="mt-8 text-lg text-ink-soft">
               Scroll to drive from Manali to Rohtang Pass.
             </p>

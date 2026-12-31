@@ -14,6 +14,10 @@ npm run build
 Vercel project `roam-r` builds this folder. Pushes to `main` go to
 production; other branches get a preview.
 
+Leave `ROAMR_WEB_APP_URL` unset while the public beta is pending. The page
+shows a Coming soon message beside the live demo. Set it to the verified HTTPS
+address after public sign-in, routing and voice have passed a hosted smoke test.
+
 ## Waitlist
 
 Emails go to the `waitlist` table created by

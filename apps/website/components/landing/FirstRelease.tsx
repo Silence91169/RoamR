@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { DEMO_URL, primary } from "@/lib/demo";
+import { WEB_APP_URL } from "@/lib/web-app";
 
 /** Planned scope. Change a line here if the app ships something different. */
 const plans = [
@@ -17,11 +18,15 @@ const plans = [
   },
   {
     name: "Calls",
-    text: "Voice only, with one friend or the whole crew.",
+    text: "Talk one-to-one with a connection or join a group voice call with your crew. Keep the map open while you talk.",
   },
   {
     name: "Arrival",
     text: "Check in, and the people you choose get a message in Roamr. They need the app too.",
+  },
+  {
+    name: "Trip spending",
+    text: "Set a budget, log expenses and see how each cost is split with your crew.",
   },
   {
     name: "SOS practice",
@@ -73,7 +78,7 @@ export default function FirstRelease() {
       </div>
 
       <h2 className="mt-24 text-5xl leading-[0.92] tracking-[-0.01em] lg:mt-36 lg:text-[clamp(4rem,6vw,6.5rem)]">
-        What the first release will do
+        {WEB_APP_URL ? "What you can do in RoamR" : "Coming to the web app"}
       </h2>
       <dl className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:mt-14 lg:grid-cols-3">
         {plans.map((p) => (
@@ -83,6 +88,13 @@ export default function FirstRelease() {
           </div>
         ))}
       </dl>
+      <div className="mt-11 max-w-[72ch] border-t border-night/20 pt-6">
+        <h3 className="text-2xl font-semibold">Coming later</h3>
+        <p className="mt-2 text-lg leading-snug text-ink-soft">
+          Background ringing and locked-screen calling are future mobile
+          features. Receipt uploads and real SOS alerts are planned for later.
+        </p>
+      </div>
     </section>
   );
 }
